@@ -94,7 +94,7 @@ while (have_posts()) :
                         <div class="rd-hero">
                             <?php echo get_the_post_thumbnail($post, 'mf-hero', ['alt' => $alt !== '' ? $alt : $c['title'], 'loading' => 'eager', 'fetchpriority' => 'high', 'decoding' => 'async']); // phpcs:ignore WordPress.Security.EscapeOutput -- core-generated <img>. ?>
                         </div>
-                    <?php else : ?>
+                    <?php elseif (mf_card_image_id($post->ID) === 0) : // an article that opens with its own image needs no printed cover above it ?>
                         <div class="ins-cover ins-cover--teal rd-cover" aria-hidden="true">
                             <span class="ins-cover__label"><?php echo esc_html($kind['kind']); ?></span>
                             <span class="ins-cover__title"><?php echo esc_html(mf_cover_text($post, $slug, $label)); ?></span>

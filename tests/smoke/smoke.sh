@@ -398,7 +398,7 @@ single_old_bom_url_redirects() {
 single_hero() {
   local a b
   a="$(single_flat "$SINGLE_DEC")"; b="$(single_flat "$SINGLE_IMG_POST")"
-  ! grep -q 'class="rd-hero"' <<<"$a" && grep -q 'rd-cover' <<<"$a" || return 1
+  ! grep -q 'class="rd-hero"' <<<"$a" && ! grep -q 'rd-cover' <<<"$a" || return 1   # opens with its own image: no hero, no cover
   grep -q 'class="rd-hero"' <<<"$b" && grep -qE '<img[^>]*class="[^"]*wp-post-image' <<<"$b" && grep -qE 'wp-post-image[^>]*alt="[^"]+"|alt="[^"]+"[^>]*wp-post-image' <<<"$b"
 }
 single_share() {

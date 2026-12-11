@@ -252,3 +252,18 @@
 
 .rd-related { padding-block: 48px; background: var(--i-sage); }
 .rd-related .ins-grid { margin-bottom: 36px; }
+
+/* Phones: four-up rows (Latest, Market Outlook) stay two-up with compact covers, as in the mockup. */
+@media (max-width: 480px) {
+  .ins-grid--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .ins-grid--4 .ins-cover { height: 120px; padding: 12px; }
+  .ins-grid--4 .ins-cover__title { font-size: 19px; max-width: 100%; }
+  .ins-grid--4 .ins-cover__label { font-size: 9px; letter-spacing: .12em; }
+  .ins-grid--4 .ins-card__body { padding: 12px; }
+  .ins-grid--4 .ins-card__title { font-size: 15px; overflow-wrap: anywhere; }
+  .ins-grid--4 .ins-card__cta { font-size: 13px; }
+  .ins-edition__cover { padding: 12px; box-shadow: 3px 3px 0 #c9c2ac; }
+  .ins-edition__mast { font-size: 8px; letter-spacing: .06em; }
+  .ins-edition__month { font-size: 21px; }
+  .ins-edition__title { margin-top: 14px; font-size: 16px; }
+}
