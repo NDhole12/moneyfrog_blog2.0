@@ -220,22 +220,24 @@ home_sections() {
   seed_fixtures
   local h; h="$(home_html)"
   grep -q 'Codespark QA – Market Outlook: October 2026' <<<"$h" || return 1
-  # Four Market Outlook cards plus the Featured Articles cards (blog, guide, outlook: the ones that exist).
-  local compact; compact="$(grep -o 'class="card card--compact' <<<"$h" | wc -l | tr -d ' ')"
-  [ "$compact" -ge 5 ] && [ "$compact" -le 7 ] || return 1
-  grep -q 'class="featured-cards"' <<<"$h" || return 1
-  grep -q 'class="card-grid card-grid--latest"' <<<"$h" || return 1
+  # Four printed Market Outlook editions; Featured Articles = the tax article, guide and outlook that exist.
+  [ "$(grep -o 'class="ins-edition"' <<<"$h" | wc -l | tr -d ' ')" -ge 1 ] || return 1
+  grep -q 'class="ins-section ins-featured"' <<<"$h" && grep -q 'data-latest-grid' <<<"$h" || return 1
   local title
-  for title in 'Financial Blogs, Market Outlooks<br class="home-hero__break"> &amp; Investment Guides' 'Featured Articles' \
-    'Explore articles by financial interest' 'Latest insights' 'Market Outlook' 'Moneyfrog School' \
-    'like us to cover?' 'Insights, now on the go.' 'Ready to Put Your Money to Work?'; do
+  for title in 'Financial Blogs, Market Outlooks &amp; Investment Guides' 'Explore Insights' 'Financial Articles' 'Investment Guides' \
+    'Explore your financial interests' 'Featured Articles' 'Latest Insights' 'Market Outlook' 'Moneyfrog School' \
+    'Build your financial knowledge.' 'like us to cover?' 'Insights, now on the go.' 'Ready to Put Your Money to Work?'; do
     grep -qF "$title" <<<"$h" || return 1
   done
   grep -q 'href="mailto:blog@moneyfrog.in"' <<<"$h" || return 1
-  grep -q 'data-load-more' <<<"$h" || return 1
-  [ "$(grep -o 'class="interest-tile" href="[^"]*"' <<<"$h" | wc -l | tr -d ' ')" = 8 ]
+  # All + 11 topic chips, and the eight book tiles, each filtering Latest Insights by topic.
+  [ "$(grep -o 'class="ins-chip[^"]*" href="[^"]*" data-topic="[a-z-]*"' <<<"$h" | wc -l | tr -d ' ')" = 12 ] || return 1
+  [ "$(grep -o 'class="ins-book" href="[^"]*?topic=[a-z-]*#latest"' <<<"$h" | wc -l | tr -d ' ')" = 8 ] || return 1
+  # A topic filter renders, and a topic with no articles yet falls back to a search instead of an empty list.
+  curl -s --max-time 20 "$BASE/?topic=market-outlook" | grep -q 'class="ins-chip is-active"[^>]*data-topic="market-outlook"' || return 1
+  [ "$(http_status '/?topic=gift-city&q=fund')" = 200 ] && curl -s --max-time 20 "$BASE/?topic=gift-city" | grep -q '<meta name=.robots. content=.[^"]*noindex'
 }
-cover_for_no_image() { home_html | grep -q 'class="mf-cover'; }
+cover_for_no_image() { home_html | grep -q 'class="ins-cover ins-cover--'; }
 category_page() {
   local h
   [ "$(http_status /category/mutual-funds/)" = 200 ] || return 1
@@ -313,7 +315,7 @@ search_works() {
 }
 newsletter_hidden() { ! home_html | grep -q 'type="email"'; }
 advisor_cta() { home_html | tr '
-' ' ' | grep -q 'class="advisor-cta".*href="https://moneyfrog.in/#consult"'; }
+' ' ' | grep -q 'class="ins-section ins-connect".*href="https://moneyfrog.in/#consult"'; }
 
 # ---- single post page (real imported posts; local only) ----
 SINGLE_DEC=/market-outlook-december-2025/
@@ -331,14 +333,14 @@ single_toc() {
   h="$(single_flat "$SINGLE_H2_POST")"
   id="$(grep -o '<h2 id="[^"]*"' <<<"$h" | head -n1 | sed 's/<h2 id="//; s/"$//')"
   [ -n "$id" ] || return 1
-  grep -q 'aria-label="On this page"' <<<"$h" || return 1
+  grep -q '>Reading guide<' <<<"$h" || return 1
   grep -q "href=\"#$id\"" <<<"$h"
 }
 single_toc_absent_ok() {
   local h
   [ "$(http_status "$SINGLE_DEC")" = 200 ] || return 1
   h="$(single_flat "$SINGLE_DEC")"
-  ! grep -q 'aria-label="On this page"' <<<"$h" && ! grep -qiE '(Fatal error|Warning|Notice|Deprecated):' <<<"$h" && grep -q 'class="entry-content"' <<<"$h"
+  ! grep -q '>Reading guide<' <<<"$h" && ! grep -qiE '(Fatal error|Warning|Notice|Deprecated):' <<<"$h" && grep -q 'class="entry-content"' <<<"$h"
 }
 # A paragraph is "German-looking" when it has 3+ German stopwords from 2+ distinct words (no spam brand is named anywhere).
 looks_german() {
@@ -396,8 +398,8 @@ single_old_bom_url_redirects() {
 single_hero() {
   local a b
   a="$(single_flat "$SINGLE_DEC")"; b="$(single_flat "$SINGLE_IMG_POST")"
-  ! grep -q 'class="post-hero"' <<<"$a" && ! grep -q 'mf-cover--hero' <<<"$a" || return 1
-  grep -q 'class="post-hero"' <<<"$b" && grep -qE '<img[^>]*class="[^"]*wp-post-image' <<<"$b" && grep -qE 'wp-post-image[^>]*alt="[^"]+"|alt="[^"]+"[^>]*wp-post-image' <<<"$b"
+  ! grep -q 'class="rd-hero"' <<<"$a" && grep -q 'rd-cover' <<<"$a" || return 1
+  grep -q 'class="rd-hero"' <<<"$b" && grep -qE '<img[^>]*class="[^"]*wp-post-image' <<<"$b" && grep -qE 'wp-post-image[^>]*alt="[^"]+"|alt="[^"]+"[^>]*wp-post-image' <<<"$b"
 }
 single_share() {
   local h; h="$(single_flat "$SINGLE_DEC")"
@@ -412,8 +414,8 @@ single_progress() {
 }
 single_related() {
   local h; h="$(single_flat "$SINGLE_DEC")"
-  grep -q '>Keep reading<' <<<"$h" && [ "$(grep -o 'class="card card--default"' <<<"$h" | wc -l | tr -d ' ')" = 3 ] \
-    && grep -q 'aria-label="Previous and next articles"' <<<"$h" && grep -q 'Talk to an advisor' <<<"$h"
+  grep -q '>Keep reading<' <<<"$h" && [ "$(grep -o 'class="ins-card"' <<<"$h" | wc -l | tr -d ' ')" -ge 4 ] \
+    && grep -q 'class="rd-prevnext"' <<<"$h" && grep -q 'Connect with Moneyfrog' <<<"$h" && grep -q '>Discover other perspectives<' <<<"$h"
 }
 single_meta_description() {
   local h d

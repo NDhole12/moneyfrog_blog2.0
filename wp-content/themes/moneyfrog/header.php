@@ -99,4 +99,9 @@ $nav  = [
     </div>
 </div>
 
-<?php get_template_part('template-parts/blog-bar', null, ['current' => mf_current_topic()]); ?>
+<?php
+// The home page filters in its Latest Insights section and articles carry their own reader bar.
+if (!is_front_page() && !is_home() && !is_singular('post')) {
+    get_template_part('template-parts/blog-bar', null, ['current' => mf_current_topic()]);
+}
+?>

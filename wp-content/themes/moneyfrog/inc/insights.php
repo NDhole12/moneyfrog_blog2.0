@@ -1,0 +1,175 @@
+<?php
+/**
+ * Insights layout helpers (home page and article reader, 11 Dec revision): topic labels,
+ * the Latest Insights filter (?topic= and ?q=), printed-cover text and reader picks.
+ */
+
+use MoneyfrogCore\Config;
+use MoneyfrogCore\Content;
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+/** Latest Insights filter chips after "All", in the approved order (category slugs). */
+const MF_LATEST_FILTERS = [
+    'market-outlook', 'mutual-funds', 'gift-city', 'fixed-income', 'aif', 'pms',
+    'equity', 'insurance', 'tax', 'retirement', 'guides',
+];
+/** Longest search phrase accepted from ?q=. */
+const MF_LATEST_QUERY_MAX = 80;
+/** Card cover colourways, used in turn across a row. */
+const MF_COVER_TONES = ['moss', 'sand', 'teal'];
+
+/** Display name of a topic: the approved home label (e.g. "Tax Planning"), else the configured or given name. */
+function mf_topic_label(string $slug, string $fallback = ''): string
+{
+    if (isset(Config::INTERESTS[$slug])) {
+        return Config::INTERESTS[$slug]['name'];
+    }
+    return Config::TOPICS[$slug] ?? ($fallback !== '' ? $fallback : 'Insights');
+}
+
+/**
+ * What kind of read a post is, by topic: its label, the card call to action and the
+ * reader's sidebar wording.
+ *
+ * @return array{kind:string, cta:string, toc:string, more:string}
+ */
+function mf_reader_kind(string $topicSlug): array
+{
+    if ($topicSlug === 'market-outlook') {
+        return ['kind' => 'Market Outlook', 'cta' => 'Read outlook', 'toc' => 'In this edition', 'more' => 'Other editions'];
+    }
+    if ($topicSlug === 'guides') {
+        return ['kind' => 'Investment Guide', 'cta' => 'Read guide', 'toc' => 'In this guide', 'more' => 'More guides'];
+    }
+    return ['kind' => 'Financial Article', 'cta' => 'Read article', 'toc' => 'In this article', 'more' => 'Related articles'];
+}
+
+/**
+ * Big words on a printed cover: the edition month for a Market Outlook ("April 2025"),
+ * else a short phrase from the title ("Investment Guide" for a "Guide – …" title).
+ */
+function mf_cover_text(WP_Post $post, string $topicSlug, string $label): string
+{
+    $title = html_entity_decode(get_the_title($post), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    if ($topicSlug === 'market-outlook') {
+        if (preg_match('/[–—-]\s*([^–—-]*\d{4})\s*$/u', $title, $m)) {
+            return trim($m[1]);
+        }
+        return get_the_date('F Y', $post);
+    }
+    $phrase = Content::coverPhrase($title, $label);
+    return strcasecmp($phrase, 'Guide') === 0 ? 'Investment Guide' : $phrase;
+}
+
+/** Cover colourway for the card at this position in its row. */
+function mf_cover_tone(int $index): string
+{
+    return MF_COVER_TONES[$index % count(MF_COVER_TONES)];
+}
+
+/** One query-string value as a plain string ('' when missing or not a string). */
+function mf_get_string(string $key): string
+{
+    $raw = $_GET[$key] ?? ''; // phpcs:ignore WordPress.Security.NonceVerification -- read-only listing filter.
+    return is_string($raw) ? wp_unslash($raw) : '';
+}
+
+/**
+ * The Latest Insights filter requested in the URL: a known topic slug and a search phrase.
+ *
+ * @return array{topic:string, q:string}
+ */
+function mf_latest_filter(): array
+{
+    $topic = sanitize_key(mf_get_string('topic'));
+    $q     = trim(sanitize_text_field(mf_get_string('q')));
+    return [
+        'topic' => in_array($topic, MF_LATEST_FILTERS, true) ? $topic : '',
+        'q'     => mb_substr($q, 0, MF_LATEST_QUERY_MAX),
+    ];
+}
+
+/** True when the visitor narrowed the Latest list (a topic or a search). */
+function mf_latest_is_filtered(array $filter): bool
+{
+    return $filter['topic'] !== '' || $filter['q'] !== '';
+}
+
+/**
+ * WP_Query args for Latest Insights. A topic with no articles filed yet falls back to a search
+ * for its phrase, so a chip never dead-ends. Unfiltered, the posts already shown above are skipped.
+ */
+function mf_latest_args(array $filter, array $exclude, int $paged): array
+{
+    $args = [
+        'post_type'           => 'post',
+        'post_status'         => 'publish',
+        'ignore_sticky_posts' => true,
+        'posts_per_page'      => MF_HOME_LATEST_PER_PAGE,
+        'paged'               => max(1, $paged),
+        'orderby'             => 'date',
+        'order'               => 'DESC',
+    ];
+    $search = $filter['q'];
+    if ($filter['topic'] !== '') {
+        $term = get_category_by_slug($filter['topic']);
+        if ($term instanceof WP_Term && (int) $term->count > 0) {
+            $args['cat'] = (int) $term->term_id;
+        } else {
+            $phrase = Config::INTERESTS[$filter['topic']]['search'] ?? mf_topic_label($filter['topic']);
+            $search = trim($search . ' ' . $phrase);
+        }
+    }
+    if ($search !== '') {
+        $args['s'] = $search;
+    }
+    if (!mf_latest_is_filtered($filter) && $exclude !== []) {
+        $args['post__not_in'] = $exclude;
+    }
+    return $args;
+}
+
+/** URL of a page of Latest Insights with the filter kept (anchor added by the caller). */
+function mf_latest_url(array $filter, int $page = 1): string
+{
+    $base = $page > 1 ? home_url('/page/' . $page . '/') : home_url('/');
+    return add_query_arg(array_map('rawurlencode', array_filter($filter, static fn (string $v): bool => $v !== '')), $base);
+}
+
+/**
+ * "Discover other perspectives" under an article: up to three reads from other topics,
+ * taken from the home picks (tax article, guide, newest outlook), then Moneyfrog School.
+ *
+ * @return WP_Post[]
+ */
+function mf_cross_posts(WP_Post $post, ?WP_Term $topic): array
+{
+    $outlook = mf_query_posts(['category_name' => 'market-outlook', 'posts_per_page' => 1]);
+    $pool    = array_merge(array_column(mf_home_featured($outlook[0] ?? null), 'post'), mf_home_guides());
+    $picked  = [];
+    $seen    = [$post->ID => true];
+    foreach ($pool as $candidate) {
+        $candidateTopic = mf_post_topic($candidate);
+        if (isset($seen[$candidate->ID]) || ($topic && $candidateTopic && $candidateTopic->term_id === $topic->term_id)) {
+            continue;
+        }
+        $seen[$candidate->ID] = true;
+        $picked[] = $candidate;
+        if (count($picked) === 3) {
+            break;
+        }
+    }
+    return $picked;
+}
+
+/** Search engines should index the plain home page, not every filtered or searched copy of it. */
+add_filter('wp_robots', static function (array $robots): array {
+    if ((is_front_page() || is_home()) && mf_latest_is_filtered(mf_latest_filter())) {
+        $robots['noindex'] = true;
+        $robots['follow']  = true;
+    }
+    return $robots;
+});

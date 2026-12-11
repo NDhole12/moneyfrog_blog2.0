@@ -10,6 +10,7 @@ require_once get_template_directory() . '/inc/gtm.php';
 require_once get_template_directory() . '/inc/tag-label.php';
 require_once get_template_directory() . '/inc/byline.php';
 require_once get_template_directory() . '/inc/queries.php';
+require_once get_template_directory() . '/inc/insights.php';
 require_once get_template_directory() . '/inc/single.php';
 require_once get_template_directory() . '/inc/seo.php';
 require_once get_template_directory() . '/inc/login.php';
@@ -32,8 +33,12 @@ add_action('wp_enqueue_scripts', static function (): void {
     wp_enqueue_style('mf-components', $uri . '/assets/css/components.css', ['mf-base'], $ver('/assets/css/components.css'));
     wp_enqueue_style('mf-pages', $uri . '/assets/css/pages.css', ['mf-components'], $ver('/assets/css/pages.css'));
     wp_enqueue_script('mf-nav', $uri . '/assets/js/nav.js', [], $ver('/assets/js/nav.js'), ['in_footer' => true, 'strategy' => 'defer']);
-    if (is_home() || is_front_page()) {
-        wp_enqueue_script('mf-load-more', $uri . '/assets/js/load-more.js', [], $ver('/assets/js/load-more.js'), ['in_footer' => true, 'strategy' => 'defer']);
+    $home = is_home() || is_front_page();
+    if ($home || is_singular('post')) {
+        wp_enqueue_style('mf-insights', $uri . '/assets/css/insights.css', ['mf-pages'], $ver('/assets/css/insights.css'));
+    }
+    if ($home) {
+        wp_enqueue_script('mf-insights', $uri . '/assets/js/insights.js', [], $ver('/assets/js/insights.js'), ['in_footer' => true, 'strategy' => 'defer']);
     }
 });
 

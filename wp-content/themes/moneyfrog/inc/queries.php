@@ -140,37 +140,37 @@ function mf_home_pick(array $args): ?WP_Post
 }
 
 /**
- * Home "Featured Articles": one card each for a blog article, a guide and a Market Outlook,
- * in that order. A kind with no article yet is left out.
+ * Home "Featured Articles": one card each for a Tax Planning article, an investment guide and
+ * a Market Outlook, in that order. A kind with no article yet is left out.
  *
  * @return array<int, array{post:WP_Post, label:string, cta:string}>
  */
 function mf_home_featured(?WP_Post $outlook): array
 {
-    $termIds = [];
-    foreach (['guides', 'market-outlook'] as $slug) {
-        $term = get_category_by_slug($slug);
-        if ($term instanceof WP_Term) {
-            $termIds[] = (int) $term->term_id;
-        }
-    }
+    static $picks = null;
+    $picks ??= [
+        'tax'    => mf_home_pick(['category_name' => 'tax']),
+        'guides' => mf_home_pick(['category_name' => 'guides']),
+    ];
     $candidates = [
-        ['post' => mf_home_pick(['category__not_in' => $termIds]), 'label' => 'Blog', 'cta' => 'Read blog'],
-        ['post' => mf_home_pick(['category_name' => 'guides']), 'label' => 'Guide', 'cta' => 'Read guide'],
+        ['post' => $picks['tax'], 'label' => 'Tax Planning', 'cta' => 'Read article'],
+        ['post' => $picks['guides'], 'label' => 'Guides', 'cta' => 'Read guide'],
         ['post' => $outlook, 'label' => 'Market Outlook', 'cta' => 'Read outlook'],
     ];
     return array_values(array_filter($candidates, static fn (array $c): bool => $c['post'] instanceof WP_Post));
 }
 
 /**
- * Home page data. featured = one blog article, one guide and the newest Market Outlook;
- * outlook = the next four outlooks; latest = paged query excluding all of those;
- * guides = start-here posts by mf_order (fallback oldest five Guides).
+ * Home page data. featured = a tax article, a guide and the newest Market Outlook;
+ * outlook = the next four outlooks; latest = paged query (filtered by ?topic= / ?q=, else
+ * excluding all of those); guides = start-here posts by mf_order (fallback oldest five Guides).
  *
- * @return array{featured:array<int, array{post:WP_Post, label:string, cta:string}>, outlook:WP_Post[], latest:WP_Query, guides:WP_Post[]}
+ * @return array{featured:array<int, array{post:WP_Post, label:string, cta:string}>, outlook:WP_Post[], latest:WP_Query, guides:WP_Post[], filter:array{topic:string, q:string}}
  */
 function mf_home_sections(): array
 {
+    $paged    = max(1, (int) get_query_var('paged'));
+    $filter   = mf_latest_filter();
     $outlooks = mf_query_posts(['category_name' => 'market-outlook', 'posts_per_page' => 5]);
     $featured = mf_home_featured($outlooks[0] ?? null);
     $outlook  = array_slice($outlooks, 1, 4);
@@ -179,41 +179,34 @@ function mf_home_sections(): array
         static fn (WP_Post $p): int => $p->ID,
         array_merge(array_column($featured, 'post'), $outlook)
     );
-    $latest = new WP_Query([
-        'post_type'           => 'post',
-        'post_status'         => 'publish',
-        'ignore_sticky_posts' => true,
-        'posts_per_page'      => MF_HOME_LATEST_PER_PAGE,
-        'paged'               => max(1, (int) get_query_var('paged')),
-        'post__not_in'        => $shown,
-    ]);
+    $latest = new WP_Query(mf_latest_args($filter, $shown, $paged));
     mf_prime_posts($latest->posts);
 
     return [
         'featured' => $featured,
         'outlook'  => $outlook,
         'latest'   => $latest,
-        'guides'   => mf_home_guides(),
+        'guides'   => $paged === 1 ? mf_home_guides() : [],
+        'filter'   => $filter,
     ];
 }
 
 /**
- * Home "Explore articles by financial interest" tiles. A tile goes to its category once that
- * category has articles; until then it goes to a search for the topic, so it never dead-ends.
+ * Home "Explore your financial interests" book tiles. Each opens Latest Insights filtered to
+ * its topic (in place with JavaScript, as a plain link without); a topic with no articles
+ * yet shows a search for its phrase instead, so it never dead-ends.
  *
- * @return array<int, array{slug:string, name:string, url:string, icon:string}>
+ * @return array<int, array{slug:string, name:string, url:string, image:string}>
  */
-function mf_home_interests(): array
+function mf_home_books(): array
 {
     $tiles = [];
     foreach (Config::INTERESTS as $slug => $interest) {
-        $term  = get_category_by_slug($slug);
-        $filed = $term instanceof WP_Term && (int) $term->count > 0;
         $tiles[] = [
-            'slug' => $slug,
-            'name' => $interest['name'],
-            'url'  => $filed ? home_url('/category/' . $slug . '/') : add_query_arg('s', rawurlencode($interest['search']), home_url('/')),
-            'icon' => get_template_directory_uri() . '/assets/img/home/interest-' . $slug . '.webp',
+            'slug'  => $slug,
+            'name'  => $interest['name'],
+            'url'   => mf_latest_url(['topic' => $slug, 'q' => '']) . '#latest',
+            'image' => get_template_directory_uri() . '/assets/img/home/book-' . $slug . '.webp',
         ];
     }
     return $tiles;

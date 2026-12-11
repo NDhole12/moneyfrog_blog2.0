@@ -16,13 +16,13 @@ final class InterestsTest extends TestCase
         );
     }
 
-    public function test_every_tile_has_a_search_fallback_and_an_icon_file(): void
+    public function test_every_tile_has_a_search_fallback_and_a_book_cover(): void
     {
         $dir = dirname(__DIR__, 2) . '/wp-content/themes/moneyfrog/assets/img/home';
         foreach (Config::INTERESTS as $slug => $interest) {
             $this->assertMatchesRegularExpression('/^[a-z0-9-]+$/', $slug);
             $this->assertNotSame('', trim($interest['search']), $slug);
-            $this->assertFileExists($dir . '/interest-' . $slug . '.webp');
+            $this->assertFileExists($dir . '/book-' . $slug . '.webp');
         }
         $this->assertFileExists($dir . '/hero.webp');
         $this->assertFileExists($dir . '/app.webp');
