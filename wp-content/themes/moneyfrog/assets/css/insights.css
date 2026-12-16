@@ -175,6 +175,9 @@
 .ins-app__grid { display: grid; gap: 32px; align-items: center; }
 .ins-app__art { width: 100%; height: auto; border-radius: 14px; }
 .ins-app .ins-lead { margin: 14px 0 24px; }
+.ins-app__stores { margin-top: 12px; font-size: 13.5px; color: var(--ink-2); }
+.ins-app__stores a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.ins-app__stores a:hover { color: var(--ink); }
 @media (min-width: 851px) { .ins-app__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 50px; } }
 .ins-connect { background: #c6dda0; text-align: center; }
 .ins-connect .ins-lead { margin: 12px auto 24px; color: #3f4d43; }

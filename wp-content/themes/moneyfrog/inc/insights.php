@@ -6,6 +6,7 @@
 
 use MoneyfrogCore\Config;
 use MoneyfrogCore\Content;
+use MoneyfrogCore\LatestMix;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -16,6 +17,12 @@ const MF_LATEST_FILTERS = [
     'market-outlook', 'mutual-funds', 'gift-city', 'fixed-income', 'aif', 'pms',
     'equity', 'insurance', 'tax', 'retirement', 'guides',
 ];
+/** Market Outlooks are listed only under their own topic and in the unfiltered ("All") list. */
+const MF_OUTLOOK_SLUG = 'market-outlook';
+/** The unfiltered Latest list takes one of each kind in turn, in this order. */
+const MF_LATEST_MIX_ORDER = ['article', 'outlook', 'guide'];
+/** Transient holding the post ids per kind for that mix. */
+const MF_LATEST_MIX_CACHE = 'mf_latest_mix_v1';
 /** Longest search phrase accepted from ?q=. */
 const MF_LATEST_QUERY_MAX = 80;
 /** Card cover colourways, used in turn across a row. */
@@ -98,9 +105,69 @@ function mf_latest_is_filtered(array $filter): bool
     return $filter['topic'] !== '' || $filter['q'] !== '';
 }
 
+/** Term id of the Market Outlook category (0 when it does not exist). */
+function mf_outlook_cat_id(): int
+{
+    $term = get_category_by_slug(MF_OUTLOOK_SLUG);
+    return $term instanceof WP_Term ? (int) $term->term_id : 0;
+}
+
 /**
- * WP_Query args for Latest Insights. A topic with no articles filed yet falls back to a search
- * for its phrase, so a chip never dead-ends. Unfiltered, the posts already shown above are skipped.
+ * Every published post id, newest first, split by kind: Market Outlooks, Investment Guides and
+ * financial articles (everything else). Cached until a post changes.
+ *
+ * @return array{article:int[], outlook:int[], guide:int[]}
+ */
+function mf_latest_kind_ids(): array
+{
+    $cached = get_transient(MF_LATEST_MIX_CACHE);
+    if (is_array($cached) && isset($cached['article'], $cached['outlook'], $cached['guide'])) {
+        return $cached;
+    }
+    $base = [
+        'post_type' => 'post', 'post_status' => 'publish', 'fields' => 'ids', 'posts_per_page' => -1,
+        'orderby' => 'date', 'order' => 'DESC', 'ignore_sticky_posts' => true, 'no_found_rows' => true,
+        'update_post_meta_cache' => false, 'update_post_term_cache' => false,
+    ];
+    $outlook = mf_outlook_cat_id();
+    $guide   = get_category_by_slug('guides');
+    $guide   = $guide instanceof WP_Term ? (int) $guide->term_id : 0;
+    $special = array_values(array_filter([$outlook, $guide]));
+    $kinds   = [
+        'article' => array_map('intval', get_posts($base + ($special !== [] ? ['category__not_in' => $special] : []))),
+        'outlook' => $outlook > 0 ? array_map('intval', get_posts($base + ['cat' => $outlook])) : [],
+        'guide'   => $guide > 0 ? array_map('intval', get_posts($base + ['cat' => $guide])) : [],
+    ];
+    set_transient(MF_LATEST_MIX_CACHE, $kinds, DAY_IN_SECONDS);
+    return $kinds;
+}
+
+/**
+ * Order of the unfiltered ("All") Latest list: an article, an outlook, a guide, in turn, each
+ * newest first, so one kind never fills the grid. When a kind runs out the others carry on.
+ * Posts shown higher up the page ($exclude) are left out.
+ *
+ * @return int[]
+ */
+function mf_latest_mix_ids(array $exclude): array
+{
+    return LatestMix::interleave(mf_latest_kind_ids(), MF_LATEST_MIX_ORDER, $exclude);
+}
+
+/** A post being saved, published, trashed or deleted changes the "All" order. */
+$mf_flush_latest_mix = static function (): void {
+    delete_transient(MF_LATEST_MIX_CACHE);
+};
+add_action('save_post_post', $mf_flush_latest_mix);
+add_action('transition_post_status', $mf_flush_latest_mix);
+add_action('deleted_post', $mf_flush_latest_mix);
+add_action('set_object_terms', $mf_flush_latest_mix);
+
+/**
+ * WP_Query args for Latest Insights. Unfiltered ("All") it mixes articles, outlooks and guides
+ * (mf_latest_mix_ids) and skips the posts already shown above. A topic other than Market Outlook
+ * never lists Market Outlooks; a topic with no articles filed yet falls back to a search for its
+ * phrase, so a chip never dead-ends.
  */
 function mf_latest_args(array $filter, array $exclude, int $paged): array
 {
@@ -113,6 +180,12 @@ function mf_latest_args(array $filter, array $exclude, int $paged): array
         'orderby'             => 'date',
         'order'               => 'DESC',
     ];
+    if (!mf_latest_is_filtered($filter)) {
+        $mix              = mf_latest_mix_ids($exclude);
+        $args['post__in'] = $mix !== [] ? $mix : [0];
+        $args['orderby']  = 'post__in';
+        return $args;
+    }
     $search = $filter['q'];
     if ($filter['topic'] !== '') {
         $term = get_category_by_slug($filter['topic']);
@@ -122,12 +195,13 @@ function mf_latest_args(array $filter, array $exclude, int $paged): array
             $phrase = Config::INTERESTS[$filter['topic']]['search'] ?? mf_topic_label($filter['topic']);
             $search = trim($search . ' ' . $phrase);
         }
+        $outlook = mf_outlook_cat_id();
+        if ($filter['topic'] !== MF_OUTLOOK_SLUG && $outlook > 0) {
+            $args['category__not_in'] = [$outlook];
+        }
     }
     if ($search !== '') {
         $args['s'] = $search;
-    }
-    if (!mf_latest_is_filtered($filter) && $exclude !== []) {
-        $args['post__not_in'] = $exclude;
     }
     return $args;
 }

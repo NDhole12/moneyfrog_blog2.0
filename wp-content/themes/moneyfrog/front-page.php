@@ -204,7 +204,8 @@ get_header();
                 <p class="ins-eyebrow">Insights on the Moneyfrog app</p>
                 <h2 class="ins-h2">Insights, now on the go.</h2>
                 <p class="ins-lead">Read market outlooks, guides and the latest articles, anytime on the Moneyfrog app.</p>
-                <a class="ins-btn" href="<?php echo esc_url(Config::SITE_URL . '/'); ?>">Explore Moneyfrog <?php echo $arrow; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside mf_icon(). ?></a>
+                <a class="ins-btn" href="<?php echo esc_url(Config::APP_PLAY_URL); ?>" data-app-link data-ios="<?php echo esc_url(Config::APP_STORE_URL); ?>" target="_blank" rel="noopener">Explore Moneyfrog App <?php echo $arrow; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside mf_icon(). ?></a>
+                <p class="ins-app__stores">Available on <a href="<?php echo esc_url(Config::APP_PLAY_URL); ?>" target="_blank" rel="noopener">Google Play</a> and the <a href="<?php echo esc_url(Config::APP_STORE_URL); ?>" target="_blank" rel="noopener">App Store</a>.</p>
             </div>
         </div>
     </section>
@@ -213,7 +214,7 @@ get_header();
         <div class="wrap">
             <h2 class="ins-h2">Ready to Put Your Money to Work?</h2>
             <p class="ins-lead">Discover investment options across mutual funds, equities and more.</p>
-            <a class="ins-btn" href="<?php echo esc_url(Config::CONSULT_URL); ?>">Connect with Moneyfrog <?php echo $arrow; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside mf_icon(). ?></a>
+            <a class="ins-btn" <?php echo mf_enquiry_attrs(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside mf_enquiry_attrs(). ?>>Connect with Moneyfrog <?php echo $arrow; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside mf_icon(). ?></a>
         </div>
     </section>
 <?php endif; ?>

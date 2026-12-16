@@ -127,7 +127,7 @@ while (have_posts()) :
 
                     <aside class="rd-cta" aria-label="Connect with Moneyfrog">
                         <strong>Want to understand your investment options?</strong>
-                        <a class="ins-btn ins-btn--gold" href="<?php echo esc_url(Config::CONSULT_URL); ?>">Connect with Moneyfrog <?php echo $arrow; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside mf_icon(). ?></a>
+                        <a class="ins-btn ins-btn--gold" <?php echo mf_enquiry_attrs(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside mf_enquiry_attrs(). ?>>Connect with Moneyfrog <?php echo $arrow; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside mf_icon(). ?></a>
                     </aside>
 
                     <nav class="rd-prevnext" aria-label="Previous and next in <?php echo esc_attr($label); ?>">
@@ -204,6 +204,8 @@ while (have_posts()) :
             <a class="ins-btn" href="<?php echo esc_url(home_url('/')); ?>">&larr; Back to Insights</a>
         </div>
     </section>
+    <?php else : // every article, outlook and guide ends with a way back to Insights ?>
+        <?php get_template_part('template-parts/back-to-insights'); ?>
     <?php endif; ?>
 <?php endwhile; ?>
 </main>

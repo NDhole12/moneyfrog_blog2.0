@@ -343,6 +343,12 @@ add_action('pre_get_posts', static function (WP_Query $query): void {
         $query->set('posts_per_page', MF_CATEGORY_PER_PAGE);
         return;
     }
+    // Market Outlooks belong to their own topic only: no other topic or tag page lists them.
+    $outlook = mf_outlook_cat_id();
+    $isOutlookTopic = $query->is_category() && basename((string) $query->get('category_name')) === MF_OUTLOOK_SLUG;
+    if (($query->is_category() || $query->is_tag()) && !$isOutlookTopic && $outlook > 0) {
+        $query->set('category__not_in', [$outlook]);
+    }
     if (!$query->is_category()) {
         return;
     }

@@ -33,6 +33,7 @@ add_action('wp_enqueue_scripts', static function (): void {
     wp_enqueue_style('mf-components', $uri . '/assets/css/components.css', ['mf-base'], $ver('/assets/css/components.css'));
     wp_enqueue_style('mf-pages', $uri . '/assets/css/pages.css', ['mf-components'], $ver('/assets/css/pages.css'));
     wp_enqueue_script('mf-nav', $uri . '/assets/js/nav.js', [], $ver('/assets/js/nav.js'), ['in_footer' => true, 'strategy' => 'defer']);
+    wp_enqueue_script('mf-enquiry', $uri . '/assets/js/enquiry.js', [], $ver('/assets/js/enquiry.js'), ['in_footer' => true, 'strategy' => 'defer']);
     $home = is_home() || is_front_page();
     if ($home || is_singular('post')) {
         wp_enqueue_style('mf-insights', $uri . '/assets/css/insights.css', ['mf-pages'], $ver('/assets/css/insights.css'));
@@ -55,6 +56,15 @@ add_action('wp_enqueue_scripts', static function (): void {
 function mf_site_url(string $path = ''): string
 {
     return \MoneyfrogCore\Config::SITE_URL . $path;
+}
+
+/**
+ * Attributes for a button that opens the enquiry form in place (assets/js/enquiry.js); without
+ * JavaScript it is a plain link to the same form on moneyfrog.in. Already escaped.
+ */
+function mf_enquiry_attrs(): string
+{
+    return 'href="' . esc_url(\MoneyfrogCore\Config::CONSULT_URL) . '" data-enquiry aria-haspopup="dialog"';
 }
 
 /** Slug of the topic being viewed, or null when not on a topic archive. */

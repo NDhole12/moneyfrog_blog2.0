@@ -1,6 +1,18 @@
 /* Home "Latest Insights": topic chips, category books, search and "Load More Articles" update the
    list in place. The server renders each state at its own URL (?topic=, ?q=, /page/N/), so every
    control is a working link or form without JavaScript, and any failed fetch falls back to it. */
+
+/* "Explore Moneyfrog App" links to Google Play; on an iPhone or iPad it opens the App Store instead. */
+(function () {
+  'use strict';
+  var ua = navigator.userAgent || '';
+  var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (!ios) { return; }
+  Array.prototype.forEach.call(document.querySelectorAll('a[data-app-link][data-ios]'), function (a) {
+    a.href = a.getAttribute('data-ios');
+  });
+}());
+
 (function () {
   'use strict';
   var section = document.getElementById('latest');

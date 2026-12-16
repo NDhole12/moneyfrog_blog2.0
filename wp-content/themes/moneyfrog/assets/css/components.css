@@ -102,6 +102,33 @@
 .not-found .lead { margin-top: 22px; }
 .not-found__cta { margin-top: 30px; }
 
+/* ---------- Enquiry form (same look as the consultation popup on moneyfrog.in) ---------- */
+.enq { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: rgba(11, 15, 20, .55); opacity: 0; transition: opacity .25s ease; }
+.enq[hidden] { display: none !important; }
+.enq.is-open { opacity: 1; }
+.enq__box { position: relative; width: min(440px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 16px; padding: 34px 30px 28px; box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .5); transform: translateY(12px); transition: transform .25s ease; text-align: left; }
+.enq.is-open .enq__box { transform: none; }
+.enq__close { position: absolute; top: 14px; right: 14px; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line-2); background: #fff; display: grid; place-items: center; cursor: pointer; color: var(--ink); }
+.enq__close .icon { width: 16px; height: 16px; }
+.enq__title { font: 400 28px/1.12 var(--serif); letter-spacing: -.01em; padding-right: 40px; color: var(--ink); }
+.enq__lead { margin-top: 10px; font-size: 14.5px; line-height: 1.55; color: var(--ink-2); }
+.enq__field { margin-top: 16px; }
+.enq__field label { display: block; margin-bottom: 6px; font: 500 9.5px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--ink-2); }
+.enq__field input { width: 100%; height: 48px; padding: 0 14px; border-radius: 10px; border: 1px solid #ddd5c5; background: #fff; font: 400 15px/1.2 var(--sans); color: var(--ink); transition: border-color .2s ease, box-shadow .2s ease; }
+.enq__field input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(194, 154, 44, .18); }
+.enq__consent { display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+.enq__consent input { margin-top: 3px; accent-color: var(--gold); }
+.enq__consent a { color: var(--gold-ink); text-decoration: underline; }
+.enq .enq__submit { width: 100%; height: 48px; margin-top: 20px; font-size: 15px; }
+.enq__status { min-height: 1.4em; margin-top: 12px; font-size: 13.5px; text-align: center; }
+.enq__status.is-success { color: #2f6b32; }
+.enq__status.is-error { color: #a33a2b; }
+
+/* ---------- Back to Insights (foot of every article, outlook, guide and topic page) ---------- */
+.back-insights { padding-block: 0 var(--gap-section); }
+.back-insights__btn { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 10px 18px; border-radius: 8px; background: #26332d; color: #fff; font: 600 14px/1.2 var(--sans); transition: background-color .2s ease; }
+.back-insights__btn:hover { background: #394b3e; }
+
 /* ---------- Responsive ---------- */
 @media (min-width: 1025px) {
   .footer__grid { grid-template-columns: minmax(0, 1.15fr) repeat(3, minmax(0, .9fr)); }

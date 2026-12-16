@@ -16,10 +16,10 @@ $popular = mf_popular_posts($topic);
 <aside class="sidebar" aria-label="Sidebar">
     <div class="side-card side-card--invest">
         <span class="side-card__eyebrow">Invest with Moneyfrog</span>
-        <p class="side-card__lead">Start a SIP with an advisor beside you.</p>
-        <p>Regular plans, reviewed with you, tracked in the Moneyfrog app.</p>
-        <a class="btn btn--gold btn--sm" href="<?php echo esc_url(Config::BOOK_CALL_URL); ?>">Talk to an advisor</a>
-        <p class="side-card__risk">Mutual Fund investments are subject to market risks. Read all scheme related documents carefully.</p>
+        <p class="side-card__lead">Start a SIP with the right support.</p>
+        <p>Explore mutual fund options with assistance from the Moneyfrog team. Track your investments and stay updated through the Moneyfrog app.</p>
+        <a class="btn btn--gold btn--sm" <?php echo mf_enquiry_attrs(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside mf_enquiry_attrs(). ?>>Talk to our team</a>
+        <p class="side-card__risk">Mutual Fund investments are subject to market risks. Read all scheme-related documents carefully.</p>
     </div>
 
     <?php if ($popular) : ?>

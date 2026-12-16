@@ -121,6 +121,7 @@ get_header();
         </div>
         <?php get_template_part('template-parts/sidebar', null, ['topic' => $topic]); ?>
     </div>
+    <?php get_template_part('template-parts/back-to-insights'); ?>
     <?php get_template_part('template-parts/advisor-cta'); ?>
 </main>
 <?php

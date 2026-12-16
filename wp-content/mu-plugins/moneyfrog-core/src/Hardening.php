@@ -18,7 +18,8 @@ final class Hardening
         . "style-src 'self' 'unsafe-inline'; "
         . "img-src 'self' data: https:; "
         . "font-src 'self'; "
-        . "connect-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://stats.g.doubleclick.net; "
+        . "connect-src 'self' " . Config::ENQUIRY_ORIGIN
+        . ' https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://stats.g.doubleclick.net; '
         . 'frame-src https://www.googletagmanager.com https://www.youtube.com https://www.youtube-nocookie.com; '
         . "frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
 
