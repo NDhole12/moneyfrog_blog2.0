@@ -313,7 +313,9 @@ search_works() {
   h="$(curl -s --max-time 20 "$BASE/?s=SIP")"
   grep -q 'Results for' <<<"$h" && grep -q 'SIP vs' <<<"$h"
 }
-newsletter_hidden() { ! home_html | grep -q 'type="email"'; }
+# The newsletter is switched off, so none of its fields (id nl-email-*) may render. The enquiry
+# form's own email field (id enquiry-email) is expected on every page.
+newsletter_hidden() { ! home_html | grep -q 'id="nl-email-'; }
 advisor_cta() { home_html | tr '
 ' ' ' | grep -q 'class="ins-section ins-connect".*href="https://moneyfrog.in/#consult"'; }
 
