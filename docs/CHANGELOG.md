@@ -2,6 +2,26 @@
 
 Newest first. Server details stay out of this public repository.
 
+## 2026-12-23: LIVE copy built and deployed, waiting for the DNS switch
+
+- `main` fast-forwarded to `753066c` (the signed-off `feat/blog-build`), because LIVE deploys
+  only from `main`.
+- A separate LIVE docroot, database and `wp-config.php` were created on the hosting account,
+  cloned from the signed-off staging site (312 posts, 313 media). The staging URL was replaced
+  with `https://blog.moneyfrog.in` (124 values, GUIDs untouched). `blog_public=1`,
+  `WP_ENVIRONMENT_TYPE=production`, new salts. Staging is unchanged and stays `noindex`.
+- The hosting account's `blog.moneyfrog.in` domain now serves the new docroot. The old blog
+  copy on that account was not touched. Public DNS still points at the old blog, so nothing
+  changed for visitors yet.
+- `infra/deploy.sh live 753066c` reported `DEPLOYED`; the `X-MF-Release` header is `753066c51587`.
+- Tested against the new server with a host override: smoke suite 34 passed and 2 failed
+  (`single_jsonld`, `header_footer_match_live`, which fail on staging too). The old-URL inventory
+  passed 658 of 658. The page is indexable, `/category/market/` and `/moneyfrog-school/` 301 to
+  their new topics, and `/sitemap.xml` 301s to `/wp-sitemap.xml`.
+- The admin login keeps the preview password prompt until editors have two-factor sign-in.
+- Not done: the DNS switch for `blog.moneyfrog.in` (needs the Cloudflare holder), a real TLS
+  certificate on the new server, editor logins and backups (Task 14).
+
 ## 2026-12-17: Staging backend check before the publishing demo (no code change)
 
 - Settings confirmed on staging: block editor on, uploads up to 30 MB, JPG / PNG / WebP / AVIF / HEIC
