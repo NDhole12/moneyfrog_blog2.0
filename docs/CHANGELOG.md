@@ -6,6 +6,8 @@ Newest first. Server details stay out of this public repository.
 
 - Four logins were created on staging and on the new LIVE copy: two Publishers (WordPress role
   Contributor) and two Approvers (role Editor), as the client asked on 24 December.
+- A fifth login, for Team IT, was added on both sites as an Administrator at the owner's request.
+  Sign-in and the Users and Settings pages were checked on both.
 - The Contributor role was given one extra permission, `upload_files`, on both sites, so
   Publishers can add images. They still cannot publish or edit a live post.
 - Tested on staging: a Publisher uploaded an image, saved a draft and submitted it. Publishing
