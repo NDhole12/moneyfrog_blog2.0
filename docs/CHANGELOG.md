@@ -2,6 +2,19 @@
 
 Newest first. Server details stay out of this public repository.
 
+## 2026-12-26: Logins for the client's publishing team (no code change)
+
+- Four logins were created on staging and on the new LIVE copy: two Publishers (WordPress role
+  Contributor) and two Approvers (role Editor), as the client asked on 24 December.
+- The Contributor role was given one extra permission, `upload_files`, on both sites, so
+  Publishers can add images. They still cannot publish or edit a live post.
+- Tested on staging: a Publisher uploaded an image, saved a draft and submitted it. Publishing
+  directly was refused (403). An Approver published it and the page opened. The Publisher could
+  not edit it once live (403). The test post and image were then deleted. On the LIVE copy only
+  sign-in was tested, and all four logins work.
+- Not done: two-factor sign-in for each person, and the DNS switch. `blog.moneyfrog.in` still
+  shows the old blog, so until the switch these logins can only be used on staging.
+
 ## 2026-12-23: LIVE copy built and deployed, waiting for the DNS switch
 
 - `main` fast-forwarded to `753066c` (the signed-off `feat/blog-build`), because LIVE deploys
