@@ -2,6 +2,20 @@
 
 Newest first. Server details stay out of this public repository.
 
+## 2026-12-26: WordPress updated from 7.1.3 to 7.2 (no code change)
+
+- Staging first, then the new LIVE copy, after a database and core-file backup of both. The
+  "WordPress 7.2 is available" notice is gone for every login.
+- Core files match the official 7.2 checksums. 21 misnamed leftovers per site from the October
+  install (file names cut short) were moved to the backup.
+- Tests: smoke suite 34 passed and 2 failed on both sites, the same two that failed before
+  (`single_jsonld`, `header_footer_match_live`). In a real browser the editor opened for three
+  roles on both sites with no page errors. Submit, refused direct publish and publish were
+  tested on staging, and the test post was deleted.
+- Known gap: `DISALLOW_FILE_MODS` also stops the automatic minor updates that
+  `WP_AUTO_UPDATE_CORE=minor` was meant to give (7.1.5 was never installed). Until that is
+  changed, every core update has to be run from the command line.
+
 ## 2026-12-26: Browser password box removed from the login page (server config only)
 
 - At the owner's request, the extra browser password box in front of `wp-login.php` and
