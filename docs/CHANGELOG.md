@@ -2,6 +2,15 @@
 
 Newest first. Server details stay out of this public repository.
 
+## 2026-12-26: Browser password box removed from the login page (server config only)
+
+- At the owner's request, the extra browser password box in front of `wp-login.php` and
+  `wp-admin` was removed on staging and on the new LIVE copy. The normal WordPress login page
+  now opens directly.
+- The WordPress login is now the only gate. Five wrong passwords block sign-in for 15 minutes
+  (checked on staging). Two-factor sign-in is still not set up for anyone.
+- Staging stays hidden from search engines, and `wp-config.php` still answers 403.
+
 ## 2026-12-26: Logins for the client's publishing team (no code change)
 
 - Four logins were created on staging and on the new LIVE copy: two Publishers (WordPress role
