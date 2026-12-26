@@ -10,6 +10,10 @@ namespace MoneyfrogCore;
  *   define('DISALLOW_FILE_EDIT', true);
  *   define('DISALLOW_FILE_MODS', true);       // LIVE only; deploys ship plugins
  *   define('WP_AUTO_UPDATE_CORE', 'minor');
+ *
+ * DISALLOW_FILE_MODS also switches off WordPress's background updater, so
+ * allowBackgroundUpdates() lets that one context through. Minor (security)
+ * releases then install themselves; major versions still wait for us.
  */
 final class Hardening
 {
@@ -39,6 +43,14 @@ final class Hardening
         add_action('wp_login_failed', [self::class, 'recordFailure']);
         add_action('wp_login', [self::class, 'clearFailures'], 10, 0);
         add_filter('login_errors', [self::class, 'genericLoginError']);
+
+        add_filter('file_mod_allowed', [self::class, 'allowBackgroundUpdates'], 10, 2);
+    }
+
+    /** Only the background updater may change files; every admin screen keeps the wp-config answer. */
+    public static function allowBackgroundUpdates(mixed $allowed, mixed $context): bool
+    {
+        return $context === 'automatic_updater' ? true : (bool) $allowed;
     }
 
     public const GENERIC_LOGIN_ERROR = "Those details didn't work. Please try again.";
