@@ -2,6 +2,18 @@
 
 Newest first. Server details stay out of this public repository.
 
+## 2026-12-26: Minor WordPress security updates install themselves (`14e3422`, staging + LIVE copy)
+
+- `DISALLOW_FILE_MODS` also switched off the background updater, so `WP_AUTO_UPDATE_CORE=minor`
+  never ran. `Hardening::allowBackgroundUpdates()` now lets only the `automatic_updater` context
+  through. Admin screens still cannot install or edit plugins, themes or core.
+- Minor releases (7.2.1, 7.2.2) install themselves. Major versions (7.3) still wait for a tested,
+  manual update. Our two plugins still change only through deploys.
+- Tests: 108 unit tests pass. On two throwaway 7.1.3 sites the real scheduled check updated the
+  one with this rule to 7.1.5 (not 7.2) and left the other on 7.1.3. On both servers the updater
+  is on, accepts 7.2.1 and refuses 7.3. Smoke: 34 passed, the same 2 older failures.
+- The LIVE copy's scheduled jobs start running only after the DNS switch. Check the first run then.
+
 ## 2026-12-26: WordPress updated from 7.1.3 to 7.2 (no code change)
 
 - Staging first, then the new LIVE copy, after a database and core-file backup of both. The
@@ -13,8 +25,8 @@ Newest first. Server details stay out of this public repository.
   roles on both sites with no page errors. Submit, refused direct publish and publish were
   tested on staging, and the test post was deleted.
 - Known gap: `DISALLOW_FILE_MODS` also stops the automatic minor updates that
-  `WP_AUTO_UPDATE_CORE=minor` was meant to give (7.1.5 was never installed). Until that is
-  changed, every core update has to be run from the command line.
+  `WP_AUTO_UPDATE_CORE=minor` was meant to give (7.1.5 was never installed). Fixed the same
+  day, see the entry above.
 
 ## 2026-12-26: Browser password box removed from the login page (server config only)
 
