@@ -200,7 +200,14 @@ nav_links_to_site() {
 # Visible text of the blog's <header>/<footer> must equal the reference markup saved from the live site.
 LIVE_REF=tests/fixtures/live
 visible_text() { # $1 = tag (header|footer); stdin = html
-  tr '\n' ' ' | sed "s#.*\(<$1 class=\"[a-z-]*\"[^>]*>.*\)#\1#; s#</$1>.*#</$1>#" | sed 's#<[^>]*>##g; s/&amp;/\&/g; s/&rsquo;/'"'"'/g; s/&#0*39;/'"'"'/g; s/&copy;/(c)/g; s/20[0-9][0-9]/YYYY/g' | tr -s ' \t' ' ' | sed 's/^ //; s/ $//'
+  tr '\r\n' '  ' | sed "s#.*\(<$1 class=\"[a-z-]*\"[^>]*>.*\)#\1#; s#</$1>.*#</$1>#" | sed 's#<[^>]*># #g; s/&#0*38;/\&/g; s/&amp;/\&/g; s/&rsquo;/'"'"'/g; s/&#0*39;/'"'"'/g; s/&copy;/(c)/g; s/20[0-9][0-9]/YYYY/g' | tr -s ' \t' ' ' | sed 's/^ //; s/ $//'
+}
+# Plain http must 301 to the same path and query on https (remote hosts only; the local site is http).
+http_goes_to_https() {
+  local host="${BASE#https://}" out
+  [ "$host" != "$BASE" ] || return 1
+  out="$(command curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 20 "http://$host/?codespark-qa=1")"
+  [ "$out" = "301 https://$host/?codespark-qa=1" ]
 }
 header_footer_match_live() {
   local part
@@ -372,13 +379,13 @@ single_jsonld() {
   if ! is_local; then
     ld="$(single_html "$SINGLE_DEC" | tr '\n' ' ' | sed -n 's#.*<script type="application/ld+json">\(.*\)</script>.*#\1#p' | sed 's#</script>.*##')"
     grep -q '"@type":"BlogPosting"' <<<"$ld" && grep -q '"datePublished":"[0-9-]*T[0-9:]*+05:30"' <<<"$ld" \
-      && grep -q '"author":{"@type":"Person","name":"[^"]\+"}' <<<"$ld" && grep -q '"publisher":{"@type":"Organization","name":"Moneyfrog"' <<<"$ld"
+      && grep -q '"author":{"@type":"Person","name":"[^"]\+"[,}]' <<<"$ld" && grep -q '"publisher":{"@type":"Organization","name":"Moneyfrog"' <<<"$ld"
     return
   fi
   ld="$(single_html "$SINGLE_DEC" | tr '\n' ' ' | sed -n 's#.*<script type="application/ld+json">\(.*\)</script>.*#\1#p' | sed 's#</script>.*##')"
   grep -q '"@type":"BlogPosting"' <<<"$ld" && grep -q '"datePublished":"2025-12-[0-9T:]*+05:30"' <<<"$ld" \
     && grep -q '"dateModified":"[0-9T:-]*+05:30"' <<<"$ld" && grep -q '"headline":"Market Outlook – December 2025"' <<<"$ld" \
-    && grep -q '"author":{"@type":"Person","name":"Mushtaq Kazi"}' <<<"$ld" && grep -q '"publisher":{"@type":"Organization","name":"Moneyfrog"' <<<"$ld"
+    && grep -q '"author":{"@type":"Person","name":"Mushtaq Kazi"[,}]' <<<"$ld" && grep -q '"publisher":{"@type":"Organization","name":"Moneyfrog"' <<<"$ld"
 }
 single_no_comments() {
   local h; h="$(single_flat "$SINGLE_DEC")"
@@ -531,6 +538,7 @@ check       theme_active          theme_active
 check       gtm_present           gtm_present
 check       no_google_fonts       no_google_fonts
 check       nav_links_to_site     nav_links_to_site
+check_remote http_goes_to_https      http_goes_to_https
 check       header_footer_match_live header_footer_match_live   # HTTP-only: also runs against staging/LIVE
 check       404_themed            not_found_themed
 
