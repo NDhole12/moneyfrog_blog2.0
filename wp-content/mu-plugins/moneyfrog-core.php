@@ -39,6 +39,7 @@ if (defined('WP_CLI') && WP_CLI) {
 
 \MoneyfrogCore\Hardening::register();
 \MoneyfrogCore\CommentsOff::register();
+\MoneyfrogCore\HttpsRedirect::register();
 \MoneyfrogCore\RedirectHooks::register();
 \MoneyfrogCore\Byline::register();
 \MoneyfrogCore\BylineAdmin::register();
