@@ -6,6 +6,11 @@
 
 defined('ABSPATH') || exit;
 
+// A stored page is sent before moneyfrog-core.php can do this.
+if (!headers_sent()) {
+    header_remove('X-Powered-By');
+}
+
 require_once __DIR__ . '/src/Redirects.php';
 require_once __DIR__ . '/src/PageCache.php';
 
