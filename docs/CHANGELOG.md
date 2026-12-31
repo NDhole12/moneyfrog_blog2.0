@@ -2,6 +2,24 @@
 
 Newest first. Server details stay out of this public repository.
 
+## 2026-12-31: blog.moneyfrog.in now opens the new blog
+
+- The owner switched the DNS record in Cloudflare at 11:53 IST. The public site runs `a0a1707`.
+- After the switch: the scheduled jobs run, WordPress checks for updates, and the server has a
+  Let's Encrypt certificate (it was self-signed), valid to 31 March 2027.
+- Links: 894 public pages were read and every link and image tested. Nine dead addresses in 15 old
+  articles were corrected, and one old article address now redirects (`_wp_old_slug`). These are
+  content changes on staging and LIVE, not code; both databases were backed up first.
+- Sahil's login is now a WordPress Author on both sites, at the owner's request: they can publish and
+  edit their own articles directly, but not other people's.
+- Smoke suite: the German-spam check runs in one pass (it took three minutes on Windows), and the
+  header and footer check allows for Cloudflare hiding email addresses.
+- Found, not changed: 154 articles still carry one of seven former authors, although the 31 October
+  rule says Manoj Chahar or Mushtaq Kazi only. The links on "Sanket" and "Pujan Jain" (72 articles)
+  already lead to Mushtaq Kazi's page. Waiting for the owner's answer.
+- Known limit: the shared hosting answered 508 (resource limit) once while many pages were loaded at
+  the same time. The page opens normally now.
+
 ## 2026-12-31: Ready for the DNS switch (`a0a1707`, staging + LIVE copy)
 
 - Plain `http://` page views now 301 to the same page on `https://` (`HttpsRedirect`). Before this,

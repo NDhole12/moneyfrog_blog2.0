@@ -199,8 +199,9 @@ nav_links_to_site() {
 }
 # Visible text of the blog's <header>/<footer> must equal the reference markup saved from the live site.
 LIVE_REF=tests/fixtures/live
+# Behind Cloudflare the raw HTML hides email addresses (its script shows them in the browser), so any address counts as EMAIL.
 visible_text() { # $1 = tag (header|footer); stdin = html
-  tr '\r\n' '  ' | sed "s#.*\(<$1 class=\"[a-z-]*\"[^>]*>.*\)#\1#; s#</$1>.*#</$1>#" | sed 's#<[^>]*># #g; s/&#0*38;/\&/g; s/&amp;/\&/g; s/&rsquo;/'"'"'/g; s/&#0*39;/'"'"'/g; s/&copy;/(c)/g; s/20[0-9][0-9]/YYYY/g' | tr -s ' \t' ' ' | sed 's/^ //; s/ $//'
+  tr '\r\n' '  ' | sed "s#.*\(<$1 class=\"[a-z-]*\"[^>]*>.*\)#\1#; s#</$1>.*#</$1>#" | sed 's#<[^>]*># #g; s/&#0*38;/\&/g; s/&amp;/\&/g; s/&rsquo;/'"'"'/g; s/&#0*39;/'"'"'/g; s/&copy;/(c)/g; s/20[0-9][0-9]/YYYY/g; s/\[email&#160;protected\]/EMAIL/g; s/[a-z]*@moneyfrog\.in/EMAIL/g' | tr -s ' \t' ' ' | sed 's/^ //; s/ $//'
 }
 # Plain http must 301 to the same path and query on https (remote hosts only; the local site is http).
 http_goes_to_https() {
@@ -352,14 +353,10 @@ single_toc_absent_ok() {
   ! grep -q '>Reading guide<' <<<"$h" && ! grep -qiE '(Fatal error|Warning|Notice|Deprecated):' <<<"$h" && grep -q 'class="entry-content"' <<<"$h"
 }
 # A paragraph is "German-looking" when it has 3+ German stopwords from 2+ distinct words (no spam brand is named anywhere).
-looks_german() {
-  local para n d words='und|der|die|das|nicht|ist|sind|mit|für|auch|ein|eine|wir|bei|von|zu|den|dem|des|sich|auf'
-  while IFS= read -r para; do
-    n="$(grep -owiE "\b($words)\b" <<<"$para" | wc -l | tr -d ' ')"
-    d="$(grep -owiE "\b($words)\b" <<<"$para" | tr 'A-Z' 'a-z' | sort -u | wc -l | tr -d ' ')"
-    if [ "$n" -ge 3 ] && [ "$d" -ge 2 ]; then return 0; fi
-  done < <(sed 's#</p>#\n#g; s#<[^>]*>##g' <<<"$1")
-  return 1
+looks_german() { # one pass over the page: a process per line took minutes on Windows
+  local words='und|der|die|das|nicht|ist|sind|mit|für|auch|ein|eine|wir|bei|von|zu|den|dem|des|sich|auf'
+  sed 's#</p>#\n#g; s#<[^>]*>##g' <<<"$1" | grep -nowiE "\b($words)\b" | tr 'A-Z' 'a-z' \
+    | awk -F: '{ n[$1]++; if (!seen[$1, $2]++) d[$1]++ } END { for (l in n) if (n[l] >= 3 && d[l] >= 2) found = 1; exit !found }'
 }
 single_no_spam() {
   local h; h="$(single_html "$SINGLE_DEC")"
