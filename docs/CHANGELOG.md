@@ -2,6 +2,24 @@
 
 Newest first. Server details stay out of this public repository.
 
+## 2026-12-31: Ready for the DNS switch (`a0a1707`, staging + LIVE copy)
+
+- Plain `http://` page views now 301 to the same page on `https://` (`HttpsRedirect`). Before this,
+  the new site answered over http without redirecting. A proxy that already served the visitor over
+  https is trusted, so there is no redirect loop.
+- The footer's Careers link opens the Careers page; it opened Contact Us.
+- Authors screen: a file that is not an image is refused with a message, and a refused save (for
+  example a duplicate name) keeps the chosen photo. A new import no longer overwrites an author's
+  name, bio or role edited there.
+- Smoke suite: the two old failures were out-of-date checks, not page faults. `single_jsonld` now
+  allows the author link, and `header_footer_match_live` compares with today's moneyfrog.in. New
+  check: `http_goes_to_https`.
+- Tests: 117 unit tests. Staging and the LIVE copy: 38 smoke checks passed, 0 failed, and 658 of 658
+  old addresses work. All 33 blog links and images used by moneyfrog.in open on the LIVE copy. The
+  Authors screen was tested in a real browser on staging.
+- Not done: the DNS switch, which the owner makes in Cloudflare. After it: check the public site, the
+  first run of the scheduled jobs, and the TLS certificate.
+
 ## 2026-12-26: Minor WordPress security updates install themselves (`14e3422`, staging + LIVE copy)
 
 - `DISALLOW_FILE_MODS` also switched off the background updater, so `WP_AUTO_UPDATE_CORE=minor`
