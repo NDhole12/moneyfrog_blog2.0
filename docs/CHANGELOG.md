@@ -2,6 +2,12 @@
 
 Newest first. Server details stay out of this public repository.
 
+## 2026-12-31: One client login removed (staging + LIVE)
+
+- The shared marketing login was deleted at the owner's request. It had written nothing; its two empty
+  automatic drafts on each site now belong to the main admin. All 312 articles are still published.
+- Not code: nothing was deployed.
+
 ## 2026-12-31: Pages are stored and sent again without rebuilding (`2702dd2`, staging + LIVE)
 
 - Page cache: the Surge plugin (1.2.2) with our own rules in `moneyfrog-core/src/PageCache.php`. Home,
