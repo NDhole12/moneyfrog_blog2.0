@@ -99,11 +99,10 @@ final class PageCache
         }
     }
 
-    /** Any address can be made up for these, so storing them would only fill the disk. Known old addresses are fine. */
+    /** Any address can be made up for these, so storing them would only fill the disk. */
     public static function skipDeadEnds(): void
     {
-        $deadEnd = is_search() || (is_404() && !RedirectHooks::knows((string) ($_SERVER['REQUEST_URI'] ?? '')));
-        if ($deadEnd && !defined('DONOTCACHEPAGE')) {
+        if ((is_404() || is_search()) && !defined('DONOTCACHEPAGE')) {
             define('DONOTCACHEPAGE', true);
         }
     }

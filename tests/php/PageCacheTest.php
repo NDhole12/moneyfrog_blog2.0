@@ -30,7 +30,6 @@ final class PageCacheTest extends TestCase
             'topic, second page' => ['/category/mutual-funds/page/2/'],
             'author' => ['/author/mushtaq-kazi/'],
             'sitemap' => ['/wp-sitemap.xml'],
-            'old address that redirects' => ['/author/harshada/'],
             'emailer link' => ['/market-outlook-december-2025/?utm_source=mailer&utm_medium=email&utm_campaign=jan'],
             'facebook click' => ['/?fbclid=IwAR0abc'],
             'empty query' => ['/?'],
