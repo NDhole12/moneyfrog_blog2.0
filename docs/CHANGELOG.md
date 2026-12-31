@@ -2,6 +2,19 @@
 
 Newest first. Server details stay out of this public repository.
 
+## 2026-12-31: Old articles are now by Manoj Chahar or Mushtaq Kazi only (`de8a376`, staging + LIVE)
+
+- The 154 articles of seven former authors were shared equally, 77 each, as the owner decided.
+  Manoj has those of Harshada, Pooja, Pujan, Rohit and Shital; Mushtaq has those of Pankti and
+  Sanket. Totals: Manoj 162, Mushtaq 150. This replaces the rule of 31 October (all to Mushtaq).
+- The seven names were removed from the Authors screen. Their addresses, from the old blog and from
+  the new one, redirect to the person who now has the articles (`migration/src/slugs.mjs`,
+  `data/redirects.php`).
+- The author change is content, not code; both databases were backed up first.
+- Checked on LIVE: all 312 articles opened, each shows the right author on the page and in its
+  search data. Smoke 38 passed, 0 failed; old addresses 658 of 658.
+- Left as it was: `/understanding-debt-funds/` has "Curated by Rohit Grover" typed in its text.
+
 ## 2026-12-31: blog.moneyfrog.in now opens the new blog
 
 - The owner switched the DNS record in Cloudflare at 11:53 IST. The public site runs `a0a1707`.
@@ -16,7 +29,7 @@ Newest first. Server details stay out of this public repository.
   header and footer check allows for Cloudflare hiding email addresses.
 - Found, not changed: 154 articles still carry one of seven former authors, although the 31 October
   rule says Manoj Chahar or Mushtaq Kazi only. The links on "Sanket" and "Pujan Jain" (72 articles)
-  already lead to Mushtaq Kazi's page. Waiting for the owner's answer.
+  already lead to Mushtaq Kazi's page. Done later the same day; see the entry above.
 - Known limit: the shared hosting answered 508 (resource limit) once while many pages were loaded at
   the same time. The page opens normally now.
 
