@@ -57,7 +57,8 @@ final class PageCache
 
         return [
             'ttl' => $storable ? self::TTL : 0,
-            'ignore_query_vars' => $tracking,
+            // Surge reads "no query" as one parameter with an empty name; ignoring it lets plain and tagged visits share a page.
+            'ignore_query_vars' => $storable ? ['', ...$tracking] : $tracking,
             'ignore_cookies' => $visitor,
             'variants' => ['proto' => $proto],
         ];
@@ -98,10 +99,11 @@ final class PageCache
         }
     }
 
-    /** Any address can be made up for these, so storing them would only fill the disk. */
+    /** Any address can be made up for these, so storing them would only fill the disk. Known old addresses are fine. */
     public static function skipDeadEnds(): void
     {
-        if ((is_404() || is_search()) && !defined('DONOTCACHEPAGE')) {
+        $deadEnd = is_search() || (is_404() && !RedirectHooks::knows((string) ($_SERVER['REQUEST_URI'] ?? '')));
+        if ($deadEnd && !defined('DONOTCACHEPAGE')) {
             define('DONOTCACHEPAGE', true);
         }
     }

@@ -42,6 +42,12 @@ final class RedirectHooks
         exit;
     }
 
+    /** True for an old address in the redirect map. */
+    public static function knows(string $uri): bool
+    {
+        return Redirects::lookup($uri, self::map()) !== null;
+    }
+
     /** @return array<string,string> */
     private static function map(): array
     {

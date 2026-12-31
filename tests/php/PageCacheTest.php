@@ -100,6 +100,18 @@ final class PageCacheTest extends TestCase
         }
     }
 
+    /**
+     * Surge sees "no query" as one empty tag, which would give a tagged visit its own copy of the page.
+     * Only on plain or tagged addresses: with other parameters it would cut their values off.
+     */
+    public function testAPlainVisitAndATaggedVisitShareOnePage(): void
+    {
+        self::assertContains('', self::config('/some-article/')['ignore_query_vars']);
+        self::assertContains('', self::config('/some-article/?utm_source=a')['ignore_query_vars']);
+        self::assertNotContains('', self::config('/?s=SIP&')['ignore_query_vars']);
+        self::assertSame(0, self::config('/?=x')['ttl']);
+    }
+
     /** A redirect passes the query on, so its tracking tags must survive: they are left alone and nothing is stored. */
     #[DataProvider('redirected')]
     public function testRedirectsKeepTheirTrackingTags(string $uri): void
