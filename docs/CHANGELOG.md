@@ -2,6 +2,29 @@
 
 Newest first. Server details stay out of this public repository.
 
+## 2026-12-31: Pages are stored and sent again without rebuilding (`2702dd2`, staging + LIVE)
+
+- Page cache: the Surge plugin (1.2.2) with our own rules in `moneyfrog-core/src/PageCache.php`. Home,
+  articles, topics and the sitemap are stored for up to 12 hours. Never stored: search, filters,
+  sign-in, wp-admin, REST, previews, 404 pages, redirects, and anything for a signed-in person.
+- Visits with campaign tags (`utm_*`, `fbclid`, ...) use the same stored page as plain visits. Redirects
+  still pass the tags on.
+- Publishing, editing, deleting, and changes to topics, authors, images or menus drop the stored pages
+  at once, and once more shortly after, so a page stored in the same second cannot stay old. A deploy
+  drops them too.
+- WordPress jobs now run from a server timer every 5 minutes on both sites. Before, they waited for a
+  visitor, so a scheduled article could go out late.
+- Speed, short bursts of visits at the same time. Staging: 10 pages per second before, 16 after in the
+  same test, 31 in a longer one. LIVE: 8 before (10 at once), 18 after (14 at once); the typical wait
+  went from 0.67 to 0.28 seconds.
+- `composer/installers` updated to 2.4.0 (security advisory GHSA-cq4x-wmwc-7frq). Stored pages do not
+  reveal the PHP version.
+- Checked on LIVE: smoke 41 passed, 0 failed; old addresses 658 of 658; all 312 articles with the right
+  author; home and an article in a real browser, desktop and mobile, enquiry form opens (nothing sent).
+  Publishing, renaming, deleting and scheduling were tested on staging only, with test articles that
+  are deleted.
+- Setup, switching off, and what to do after a direct database change: `infra/provision.md`, step 13.
+
 ## 2026-12-31: Old articles are now by Manoj Chahar or Mushtaq Kazi only (`de8a376`, staging + LIVE)
 
 - The 154 articles of seven former authors were shared equally, 77 each, as the owner decided.

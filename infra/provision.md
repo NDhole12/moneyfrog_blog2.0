@@ -208,7 +208,7 @@ infra/deploy.sh --dry-run staging <sha>      # read the plan
 infra/deploy.sh staging <sha>                # prints DEPLOYED <sha> staging only when the server confirms it
 ```
 
-The script checks that the target is a WordPress install first, takes a server-side lock (a second concurrent deploy fails fast), ships `wp-content/mu-plugins`, `wp-content/themes/moneyfrog` and `composer install --no-dev` (which installs the Two Factor plugin), syntax-checks every PHP file, prints the rsync plan including every file it will delete, applies only those three directories, verifies them, flushes cache and rewrites, and only then writes `wp-content/.mf-release`. If any step fails after the sync started, the three directories are re-synced from the previous release (the exact directory recorded in `wp-content/.mf-release-dir` by the last successful deploy, and only if it is complete; otherwise nothing is synced and the exit code is 31), `.mf-release` stays unchanged and the script exits non-zero ("rolled back to <old sha>"). Then on the server:
+The script checks that the target is a WordPress install first, takes a server-side lock (a second concurrent deploy fails fast), ships `wp-content/mu-plugins`, `wp-content/themes/moneyfrog` and `composer install --no-dev` (which installs the Two Factor and Surge plugins), syntax-checks every PHP file, prints the rsync plan including every file it will delete, applies only those directories (`mu-plugins`, the theme, `plugins/two-factor`, `plugins/surge`), verifies them, flushes cache and rewrites, writes `wp-content/.mf-release`, and then drops every stored page once more (exit code 33 if only that last part failed: run `$WP surge flush`). If any step fails after the sync started, the same directories are re-synced from the previous release (the exact directory recorded in `wp-content/.mf-release-dir` by the last successful deploy, and only if it is complete; otherwise nothing is synced and the exit code is 31), `.mf-release` stays unchanged and the script exits non-zero ("rolled back to <old sha>"). Then on the server:
 
 ```sh
 $WP theme activate moneyfrog
@@ -268,13 +268,40 @@ Checks that need WP-CLI (PHP version, `file_edit_disabled`, `two_factor_enforced
 Each deploy keeps the previous releases under `<RELEASES_DIR>/` (newest 5 per target, named `<target>-<sha12>-<timestamp>`). A failed deploy rolls itself back to the previous release. To go back deliberately:
 
 1. Re-deploy the previous pushed commit: `infra/deploy.sh staging <previous-sha>` (preferred, it updates `.mf-release`, verifies and flushes caches), or
-2. By hand on the server: `rsync -a --delete <releases>/<name>/wp-content/mu-plugins/ <ROOT>/wp-content/mu-plugins/` (and likewise `themes/moneyfrog/` and `plugins/two-factor/`), write the old full SHA into `<ROOT>/wp-content/.mf-release`, then `$WP cache flush && $WP rewrite flush`.
+2. By hand on the server: `rsync -a --delete <releases>/<name>/wp-content/mu-plugins/ <ROOT>/wp-content/mu-plugins/` (and likewise `themes/moneyfrog/`, `plugins/two-factor/` and `plugins/surge/`), write the old full SHA into `<ROOT>/wp-content/.mf-release`, then `$WP cache flush && $WP rewrite flush && $WP surge flush`.
 
 Content rolls back separately: take `$WP db export` before every import into a private location, and re-import it if needed. Uploads are never removed by a deploy.
 
+## 13. Page cache and server timer
+
+Finished pages are stored by the Surge plugin and sent again without building them. Our rules (what may be stored, and when stored pages are dropped) are in `moneyfrog-core/src/PageCache.php`. Do this after the first deploy that ships Surge, staging first.
+
+1. Copy `wp-config.php` and take `$WP db export` into a private location.
+2. Add this block to `wp-config.php`, above "That's all, stop editing". `__DIR__` must be the docroot: if the file sits one level above it, write the docroot path instead.
+
+```php
+/* Page cache: set WP_CACHE to false to switch it off at once. */
+define( 'WP_CACHE', true );
+if ( is_file( __DIR__ . '/wp-content/mu-plugins/moneyfrog-core/page-cache-config.php' ) ) {
+	define( 'WP_CACHE_CONFIG', __DIR__ . '/wp-content/mu-plugins/moneyfrog-core/page-cache-config.php' );
+}
+```
+
+3. `$WP plugin activate surge` (it creates `wp-content/advanced-cache.php`).
+4. Add the timer with `crontab -e`, one line per site. A stored page does not start WordPress, so without the timer a scheduled article could go out late:
+
+```
+*/5 * * * * PATH=<PHP_BIN_DIR>:/usr/local/bin:/usr/bin:/bin <PHP_BIN_DIR>/php -d memory_limit=512M /usr/bin/wp --path=<ROOT> cron event run --due-now --quiet >> $HOME/logs/mf-wp-cron-<staging|live>.log 2>&1
+```
+
+Check: open a page twice and read the `X-Cache` header. The second answer is `hit`; search, `/wp-login.php`, REST and signed-in visitors are always `bypass`. The smoke run checks this too. `$WP cron event list` must show nothing overdue, and the timer log must stay empty.
+
+- Editing in WordPress drops the stored pages by itself. After a **direct** database change (`wp search-replace`, SQL, a script using `$wpdb`) run `$WP surge flush`, otherwise visitors can see the old page for up to 12 hours.
+- Switch off: set `WP_CACHE` to `false`, or `$WP plugin deactivate surge`. Keep the timer.
+
 ## LIVE
 
-Repeat sections 1 to 6 and 8 to 10 for `<LIVE_HOST>`/`<LIVE_ROOT>` with these differences:
+Repeat sections 1 to 6, 8 to 10 and 13 for `<LIVE_HOST>`/`<LIVE_ROOT>` with these differences:
 
 - No basic auth, no `.htpasswd`; `$WP option update blog_public 1`.
 - Deploy with `infra/deploy.sh live <sha>`; the script refuses any sha that is not on `origin/main` (no feature-branch exceptions), ideally the exact commit already verified on staging.
