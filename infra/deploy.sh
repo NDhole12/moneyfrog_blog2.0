@@ -5,8 +5,9 @@
 #
 # Ships only wp-content/mu-plugins, wp-content/themes/moneyfrog, composer.json and
 # composer.lock (via `git archive`), installs the Composer plugins on the server, then
-# syncs ONLY these three directories into the target docroot:
+# syncs ONLY these directories into the target docroot:
 #   wp-content/mu-plugins/   wp-content/themes/moneyfrog/   wp-content/plugins/two-factor/
+#   wp-content/plugins/surge/   (page cache; releases before 2026-12-31 do not have it)
 # Uploads, wp-config.php and WordPress core are never touched.
 #
 # Gates: clean working tree; staging sha reachable from DEPLOY_ALLOWED_REFS; LIVE sha
@@ -36,7 +37,7 @@ POS=()
 for a in "$@"; do
   case "$a" in
     --dry-run) DRY_RUN=1 ;;
-    -h|--help) sed -n '2,16p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    -h|--help) sed -n '2,17p' "${BASH_SOURCE[0]}"; exit 0 ;;
     -*) die "unknown option: $a" ;;
     *) POS+=("$a") ;;
   esac
@@ -118,12 +119,13 @@ if [ "$DRY_RUN" -eq 1 ]; then
   2. git archive $SHORT -> tar.gz; upload to $REL_BASE/ (size and sha256 verified)
   3. on the server, under flock $REL_BASE/.deploy.lock: extract into $REL_BASE/$REL_NAME
   4. $COMPOSER_BIN install --no-dev --no-interaction; php -l on every PHP file of the release
-  5. rsync --dry-run --itemize-changes --delete for the three targets; planned deletions printed
+  5. rsync --dry-run --itemize-changes --delete for the four targets; planned deletions printed
   6. apply (rsync -a --delete --delay-updates), ONLY:
-       wp-content/mu-plugins/   wp-content/themes/moneyfrog/   wp-content/plugins/two-factor/
-     any failure -> all three re-synced from the previous release; exit non-zero; .mf-release untouched
+       wp-content/mu-plugins/   wp-content/themes/moneyfrog/   wp-content/plugins/{two-factor,surge}/
+     any failure -> all of them re-synced from the previous release; exit non-zero; .mf-release untouched
   7. verify the targets match the release, $WP_BIN cache flush, $WP_BIN rewrite flush
-  8. write $ROOT/wp-content/.mf-release = $SHA, keep the newest $KEEP_RELEASES '$TARGET-*' releases
+  8. write $ROOT/wp-content/.mf-release = $SHA, drop every stored page (page cache),
+     keep the newest $KEEP_RELEASES '$TARGET-*' releases
   9. print DEPLOYED $SHA $TARGET only if the server answers: MF_REMOTE_OK $SHA
 PLAN
   exit 0
@@ -186,7 +188,11 @@ set -euo pipefail
 ROOT=$1; REL_BASE=$2; REL_NAME=$3; SHA=$4; TARGET=$5; KEEP=$6; PREFIX=$7; WP_BIN=$8; COMPOSER_BIN=$9
 [ -z "$PREFIX" ] || export PATH="$PREFIX:$PATH"
 REL_DIR="$REL_BASE/$REL_NAME"
-DIRS="wp-content/mu-plugins wp-content/themes/moneyfrog wp-content/plugins/two-factor"
+CORE_DIRS="wp-content/mu-plugins wp-content/themes/moneyfrog wp-content/plugins/two-factor"
+SURGE_DIR="wp-content/plugins/surge"
+dirs_of() { # the directories a release ships; one built before the page cache leaves the installed Surge alone
+  if [ -d "$1/$SURGE_DIR" ]; then echo "$CORE_DIRS $SURGE_DIR"; else echo "$CORE_DIRS"; fi
+}
 RELFILE="$ROOT/wp-content/.mf-release"
 DIRFILE="$ROOT/wp-content/.mf-release-dir"
 TARBALL_REMOTE="$REL_BASE/$REL_NAME.tar.gz"
@@ -231,12 +237,16 @@ cd "$REL_DIR"
 php -r "exit(PHP_VERSION_ID >= 80300 ? 0 : 1);" </dev/null || { echo "the server CLI php is older than 8.3 (set REMOTE_PATH_PREFIX)" >&2; exit 12; }
 $COMPOSER_BIN install --no-dev --no-interaction --no-progress </dev/null
 [ -d wp-content/plugins/two-factor ] || { echo "two-factor was not installed by composer" >&2; exit 12; }
+if grep -q "wpackagist-plugin/surge" composer.json && [ ! -f "$SURGE_DIR/include/serve.php" ]; then echo "surge was not installed by composer" >&2; exit 12; fi
+DIRS=$(dirs_of "$REL_DIR")
 
 # LINT-BEGIN (no process substitution: it fails under CageFS; tests/deploy-lint.test.sh extracts this block)
 echo "== php -l on the release =="
 LINT_LIST=$(mktemp)
 trap "rm -f \"\$LINT_LIST\"; cleanup" EXIT   # no single quotes here: this whole script is one single-quoted string
-find wp-content/mu-plugins wp-content/themes/moneyfrog wp-content/plugins/two-factor -name "*.php" -print0 > "$LINT_LIST" </dev/null   || { rm -f "$LINT_LIST"; echo "find failed while listing PHP files" >&2; exit 13; }
+LINT_DIRS="wp-content/mu-plugins wp-content/themes/moneyfrog wp-content/plugins/two-factor"
+[ ! -d wp-content/plugins/surge ] || LINT_DIRS="$LINT_DIRS wp-content/plugins/surge"
+find $LINT_DIRS -name "*.php" -print0 > "$LINT_LIST" </dev/null   || { rm -f "$LINT_LIST"; echo "find failed while listing PHP files" >&2; exit 13; }
 n=0
 while IFS= read -r -d "" f; do
   php -l "$f" >/dev/null </dev/null || { rm -f "$LINT_LIST"; echo "PHP syntax error in $f" >&2; exit 13; }
@@ -267,7 +277,7 @@ done
 
 sync_from() { # $1 = source release dir; stops at the first failure
   local d
-  for d in $DIRS; do
+  for d in $(dirs_of "$1"); do
     mkdir -p "$ROOT/$d" || return 1
     rsync -a --delete --delay-updates "$1/$d/" "$ROOT/$d/" </dev/null || return 1
   done
@@ -282,6 +292,12 @@ verify_matches() { # every target equals the release
 flush_caches() {
   $WP_BIN --path="$ROOT" cache flush </dev/null || return 1
   $WP_BIN --path="$ROOT" rewrite flush </dev/null || return 1
+  purge_pages || return 1
+}
+purge_pages() { # drop every stored page; nothing to do while the page cache is not active
+  if $WP_BIN --path="$ROOT" plugin is-active surge </dev/null >/dev/null 2>&1; then
+    $WP_BIN --path="$ROOT" surge flush </dev/null || return 1
+  fi
 }
 apply_all() {
   sync_from "$REL_DIR" || return 1
@@ -308,6 +324,9 @@ fi
 printf "%s\n" "$REL_NAME" > "$DIRFILE.tmp" && mv -f "$DIRFILE.tmp" "$DIRFILE"
 printf "%s\n" "$SHA" > "$RELFILE.tmp" && mv -f "$RELFILE.tmp" "$RELFILE"
 KEEP_BUILD=1
+# Again, now that .mf-release names this release: a page stored in between carries the old release header.
+sleep 1
+purge_pages || { echo "the release is in place but the stored pages could not be dropped; run: wp surge flush" >&2; exit 33; }
 
 cd "$REL_BASE"
 ls -1dt "$TARGET"-*/ 2>/dev/null | tail -n +$((KEEP + 1)) | while read -r old; do rm -rf -- "${old%/}"; done || true

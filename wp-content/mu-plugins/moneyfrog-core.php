@@ -44,6 +44,7 @@ if (defined('WP_CLI') && WP_CLI) {
 \MoneyfrogCore\Byline::register();
 \MoneyfrogCore\BylineAdmin::register();
 \MoneyfrogCore\ContentHooks::register();
+\MoneyfrogCore\PageCache::register();
 \MoneyfrogCore\Interests::register();
 \MoneyfrogCore\ServiceUser::register();
 \MoneyfrogCore\Release::register();

@@ -444,6 +444,27 @@ category_meta_description() {
 }
 single_one_h1() { [ "$(single_html "$SINGLE_DEC" | grep -o '<h1[ >]' | wc -l | tr -d ' ')" = 1 ]; }
 
+x_cache() { # the X-Cache answer for a path; extra arguments go to curl
+  local path="$1"; shift
+  curl -s -D - -o /dev/null --max-time 20 "$@" "$BASE$path" | tr -d '\r' | sed -n 's/^[Xx]-[Cc]ache: *//p' | tail -n1
+}
+page_cache_serves() { # a second visit gets the stored page, unchanged, and so does an emailer link
+  local a b i
+  for i in 1 2 3; do [ "$(x_cache "$1")" = hit ] && break; sleep 1; done
+  [ "$(x_cache "$1")" = hit ] && [ "$(x_cache "$1?utm_source=smoke&utm_campaign=t$RANDOM")" = hit ] || return 1
+  a="$(curl -s --max-time 20 "$BASE$1" | visible_text body | cksum)"
+  b="$(curl -s --max-time 20 -H "Cookie: wp-settings-0=smoke" "$BASE$1" | visible_text body | cksum)" # never a stored page
+  [ "$a" = "$b" ]
+}
+page_cache_skips_private() { # login, REST, search, missing pages and signed-in visitors are always built fresh
+  local p
+  for p in /wp-login.php /wp-json/ '/?s=SIP' /no-such-page-smoke/; do
+    x_cache "$p" >/dev/null; sleep 1
+    [ "$(x_cache "$p")" != hit ] || return 1
+  done
+  [ "$(x_cache / -H 'Cookie: wordpress_logged_in_smoke=1')" != hit ]
+}
+
 release_header_value() { curl -s -D - -o /dev/null --max-time 20 "$BASE/" | tr -d '\r' | sed -n 's/^[Xx]-[Mm][Ff]-[Rr]elease: *//p' | head -n1; }
 # Remote: X-MF-Release must equal the first 12 chars of EXPECT_SHA. Local: the header appears with a
 # temporary wp-content/.mf-release and is absent without one.
@@ -526,6 +547,9 @@ check_local two_factor_enforced     two_factor_enforced
 check_local audit_runs              audit_runs
 if is_local || [ -n "${EXPECT_SHA:-}" ]; then check release_header release_header; else echo "SKIP release_header"; SKIPS=$((SKIPS + 1)); fi
 check_remote listing_pages          remote_listing_pages
+check_remote page_cache_home        page_cache_serves /
+check_remote page_cache_article     page_cache_serves "$SINGLE_DEC"
+check_remote page_cache_skips_private page_cache_skips_private
 check_local redirect_hook_live      redirect_hook_live
 check_local bom_variant_redirects      bom_variant_redirects
 check_local core_author_archive_hidden core_author_archive_hidden

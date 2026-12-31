@@ -9,6 +9,7 @@
     "require": {
         "php": ">=8.3",
         "composer/installers": "^2.3",
+        "wpackagist-plugin/surge": "^1.2.2",
         "wpackagist-plugin/two-factor": "*"
     },
     "require-dev": {

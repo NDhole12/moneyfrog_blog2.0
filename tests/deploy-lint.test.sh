@@ -45,6 +45,12 @@ run "$T/nl" "$T/nl.log" && grep -q 'linted 2 files' "$T/nl.log" && ok "newline_i
   ;;
 esac
 
+# the page cache plugin is linted when the release has it
+mk "$T/surge"; mkdir -p "$T/surge/wp-content/plugins/surge"; printf '<?php\necho 1;\n' > "$T/surge/wp-content/mu-plugins/a.php"
+printf '<?php\nif (\n' > "$T/surge/wp-content/plugins/surge/c.php"
+run "$T/surge" "$T/surge.log"; rc=$?
+[ "$rc" -ne 0 ] && grep -q 'plugins/surge/c.php' "$T/surge.log" && ok "lints_surge_when_shipped" || bad "lints_surge_when_shipped"
+
 # a missing target directory makes find fail: refuse
 mk "$T/nodir"; printf '<?php
 echo 1;
