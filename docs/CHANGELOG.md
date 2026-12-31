@@ -13,7 +13,8 @@ Newest first. Server details stay out of this public repository.
 - The author change is content, not code; both databases were backed up first.
 - Checked on LIVE: all 312 articles opened, each shows the right author on the page and in its
   search data. Smoke 38 passed, 0 failed; old addresses 658 of 658.
-- Left as it was: `/understanding-debt-funds/` has "Curated by Rohit Grover" typed in its text.
+- The line "Curated by Rohit Grover" was removed from the text of `/understanding-debt-funds/` on both
+  sites, at the owner's request. No former author's name is visible in any article now.
 
 ## 2026-12-31: blog.moneyfrog.in now opens the new blog
 
