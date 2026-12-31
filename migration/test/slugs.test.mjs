@@ -3,27 +3,43 @@ import {
   cleanSlug, assignSlugs, buildRedirects, normalisePath, pageRedirects, buildCategoryMap, buildAuthorMap, consolidateByline,
 } from '../src/slugs.mjs';
 
-describe('author consolidation (owner rule 2026-10-31: old articles are by Manoj Chahar or Mushtaq Kazi only)', () => {
-  it('keeps the two founders and folds every other author into Mushtaq Kazi', () => {
+describe('author consolidation (owner rule 2026-12-31: former authors are shared between Manoj Chahar and Mushtaq Kazi)', () => {
+  const TO_MANOJ = ['harshada-kadam', 'pooja-vorani', 'pujan-jain', 'rohit-grover', 'shital-ufale'];
+  const TO_MUSHTAQ = ['pankti-chheda', 'sanket'];
+
+  it('keeps the two founders and gives each former author to the founder the owner chose', () => {
     expect(consolidateByline('manoj-chahar')).toBe('manoj-chahar');
     expect(consolidateByline('mushtaq-kazi')).toBe('mushtaq-kazi');
-    expect(consolidateByline('harshada-kadam')).toBe('mushtaq-kazi');
-    expect(consolidateByline('sanket')).toBe('mushtaq-kazi');
-    expect(consolidateByline('')).toBe('mushtaq-kazi');
+    for (const slug of TO_MANOJ) expect(consolidateByline(slug)).toBe('manoj-chahar');
+    for (const slug of TO_MUSHTAQ) expect(consolidateByline(slug)).toBe('mushtaq-kazi');
   });
 
-  it('old author archives point straight at the consolidated byline', () => {
+  it('an unknown author still falls back to Mushtaq Kazi', () => {
+    expect(consolidateByline('')).toBe('mushtaq-kazi');
+    expect(consolidateByline('someone-else')).toBe('mushtaq-kazi');
+    expect(consolidateByline('constructor')).toBe('mushtaq-kazi');
+  });
+
+  it('old author archives point straight at the founder who now has the articles', () => {
     const map = buildAuthorMap([
       { slug: 'manoj', name: 'Manoj Chahar' },
       { slug: 'mushtaq', name: 'Mushtaq Kazi' },
       { slug: 'sanket', name: 'Sanket' },
       { slug: 'shitalufale', name: 'Shital Ufale' },
     ]);
-    expect(map).toEqual({ manoj: 'manoj-chahar', mushtaq: 'mushtaq-kazi', sanket: 'mushtaq-kazi', shitalufale: 'mushtaq-kazi' });
+    expect(map).toMatchObject({ manoj: 'manoj-chahar', mushtaq: 'mushtaq-kazi', sanket: 'mushtaq-kazi', shitalufale: 'manoj-chahar' });
     const redirects = buildRedirects([], {}, map);
     expect(redirects['/author/sanket/']).toBe('/author/mushtaq-kazi/');
-    expect(redirects['/author/shitalufale/']).toBe('/author/mushtaq-kazi/');
+    expect(redirects['/author/shitalufale/']).toBe('/author/manoj-chahar/');
     expect(redirects['/author/manoj/']).toBe('/author/manoj-chahar/');
+  });
+
+  it('author pages that were public on the new blog keep working after the names are removed', () => {
+    const redirects = buildRedirects([], {}, buildAuthorMap([]));
+    for (const slug of TO_MANOJ) expect(redirects[`/author/${slug}/`]).toBe('/author/manoj-chahar/');
+    for (const slug of TO_MUSHTAQ) expect(redirects[`/author/${slug}/`]).toBe('/author/mushtaq-kazi/');
+    expect(redirects['/author/manoj-chahar/']).toBeUndefined();
+    expect(redirects['/author/mushtaq-kazi/']).toBeUndefined();
   });
 });
 

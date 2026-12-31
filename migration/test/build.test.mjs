@@ -65,7 +65,7 @@ describe('bundle', () => {
     const sip = bundle.items.find((i) => i.oldId === 1);
     expect(sip).toMatchObject({
       oldType: 'post', newSlug: 'sip-basics', title: 'SIP basics – a guide', topic: 'mutual-funds',
-      byline: 'mushtaq-kazi', featuredMediaOldId: 500, date: '2024-03-01T10:00:00', modified: '2024-03-02T10:00:00',
+      byline: 'manoj-chahar', featuredMediaOldId: 500, date: '2024-03-01T10:00:00', modified: '2024-03-02T10:00:00',
     });
     expect(sip.html).toContain('Real text.');
     expect(sip.html).not.toMatch(/casino|script|alert/i);
@@ -100,9 +100,10 @@ describe('bundle', () => {
     expect(bundle.items.every((i) => ['manoj-chahar', 'mushtaq-kazi'].includes(i.byline))).toBe(true);
   });
 
-  it('a folded author archive redirects to Mushtaq Kazi, a kept one to its own byline', () => {
+  it('a folded author archive redirects to the founder who has the articles, a kept one to its own byline', () => {
     const { redirects } = buildBundle(raw());
-    expect(redirects['/author/harshada/']).toBe('/author/mushtaq-kazi/');
+    expect(redirects['/author/harshada/']).toBe('/author/manoj-chahar/');
+    expect(redirects['/author/harshada-kadam/']).toBe('/author/manoj-chahar/');
     expect(redirects['/author/manoj/']).toBe('/author/manoj-chahar/');
   });
 

@@ -86,18 +86,29 @@ export function buildCategoryMap(categories) {
   return map;
 }
 
-// Owner's rule (2026-10-31): every old article is by Manoj Chahar or Mushtaq Kazi (MK); any other author becomes MK.
 const KEPT_BYLINES = new Set(['manoj-chahar', 'mushtaq-kazi']);
 const DEFAULT_BYLINE = 'mushtaq-kazi';
+// Owner's rule (2026-12-31): old articles are by Manoj Chahar or Mushtaq Kazi only; the former authors' articles are
+// shared equally between them. (It replaces the rule of 2026-10-31, which gave them all to Mushtaq Kazi.)
+const FORMER_BYLINES = new Map([
+  ['harshada-kadam', 'manoj-chahar'],
+  ['pankti-chheda', 'mushtaq-kazi'],
+  ['pooja-vorani', 'manoj-chahar'],
+  ['pujan-jain', 'manoj-chahar'],
+  ['rohit-grover', 'manoj-chahar'],
+  ['sanket', 'mushtaq-kazi'],
+  ['shital-ufale', 'manoj-chahar'],
+]);
 
 /** Titles exactly as on https://moneyfrog.in/about-us; shown with the name under every article. */
 export const BYLINE_ROLES = { 'manoj-chahar': 'Founder & CEO', 'mushtaq-kazi': 'Co-Founder, CTO & COO' };
 
 /** The byline an old author's articles are published under on the new site. */
-export const consolidateByline = (slug) => (KEPT_BYLINES.has(slug) ? slug : DEFAULT_BYLINE);
+export const consolidateByline = (slug) => (KEPT_BYLINES.has(slug) ? slug : FORMER_BYLINES.get(slug) ?? DEFAULT_BYLINE);
 
+/** Old author address -> byline, including the former authors' own pages, which were public on the new blog until 2026-12-31. */
 export function buildAuthorMap(users) {
-  return Object.fromEntries(users.map((u) => [u.slug, consolidateByline(slugify(u.name))]));
+  return Object.fromEntries([...FORMER_BYLINES, ...users.map((u) => [u.slug, consolidateByline(slugify(u.name))])]);
 }
 
 const SCHOOL = '/moneyfrog-school/';
