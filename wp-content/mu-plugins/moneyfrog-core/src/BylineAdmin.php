@@ -4,8 +4,9 @@ namespace MoneyfrogCore;
 
 /**
  * Posts → Authors (the `mf_byline` screens): role, short bio and photo for each author,
- * shown in the author box under every article. Saves only when its own nonce is posted,
- * so programmatic wp_insert_term()/wp_update_term() calls (the importer) never touch these fields.
+ * shown in the author box under every article. Saves only when its own nonce is posted, so
+ * programmatic wp_insert_term()/wp_update_term() calls do not clear these fields; the importer
+ * itself only fills a bio or role that is still empty (Importer::bylineMetaToSeed()).
  */
 final class BylineAdmin
 {
@@ -59,7 +60,8 @@ final class BylineAdmin
                     '<div class="mf-photo-field%s"><div class="mf-photo-field__preview">%s</div>'
                     . '<input type="hidden" name="mf_photo" value="%s">'
                     . '<button type="button" class="button" id="mf-photo-choose" data-mf-photo-choose>Choose photo</button> '
-                    . '<button type="button" class="button-link mf-photo-field__remove" data-mf-photo-remove>Remove photo</button></div>'
+                    . '<button type="button" class="button-link mf-photo-field__remove" data-mf-photo-remove>Remove photo</button>'
+                    . '<p class="mf-photo-field__error" role="alert"></p></div>'
                     . '<p class="description">A square head-and-shoulders photo, at least 300 × 300 px. Shown round under every article by this author.</p>',
                     $preview !== '' ? ' has-photo' : '',
                     $preview,

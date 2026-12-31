@@ -6,6 +6,7 @@
   var target = null;
 
   function setPhoto(field, id, url) {
+    field.find('.mf-photo-field__error').text('');
     field.find('input[name="mf_photo"]').val(id || '');
     var preview = field.find('.mf-photo-field__preview').empty();
     if (id && url) {
@@ -26,6 +27,10 @@
       });
       frame.on('select', function () {
         var a = frame.state().get('selection').first().toJSON();
+        if (a.type !== 'image') {
+          target.find('.mf-photo-field__error').text('That file is not an image. Choose a JPG, PNG or WebP photo.');
+          return;
+        }
         var size = (a.sizes && (a.sizes.thumbnail || a.sizes.medium)) || a;
         setPhoto(target, a.id, size.url);
       });
@@ -39,8 +44,10 @@
   });
 
   // "Add new author" saves over AJAX and clears only visible text fields; clear the photo too.
+  // Errors (e.g. a duplicate name) also arrive as HTTP 200, as <wp_error>; then the form keeps everything.
   $(document).ajaxSuccess(function (event, xhr, settings) {
-    if (settings && typeof settings.data === 'string' && settings.data.indexOf('action=add-tag') !== -1) {
+    if (settings && typeof settings.data === 'string' && settings.data.indexOf('action=add-tag') !== -1
+        && String(xhr.responseText || '').indexOf('<wp_error') === -1) {
       $('#addtag .mf-photo-field').each(function () { setPhoto($(this), '', ''); });
     }
   });

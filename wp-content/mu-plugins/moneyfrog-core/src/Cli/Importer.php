@@ -13,6 +13,23 @@ final class Importer
     private const UPLOADS_PREFIX = '/wp-content/uploads/';
 
     /**
+     * Author meta the bundle may write on an author that already exists: only keys that are
+     * empty on the site and non-empty in the bundle. Edits made under Posts → Authors win.
+     *
+     * @param array<string,string> $current
+     * @param array<string,string> $bundle
+     * @return array<string,string>
+     */
+    public static function bylineMetaToSeed(array $current, array $bundle): array
+    {
+        return array_filter(
+            $bundle,
+            static fn (string $value, string $key): bool => $value !== '' && ($current[$key] ?? '') === '',
+            ARRAY_FILTER_USE_BOTH
+        );
+    }
+
+    /**
      * Normalise an upload path from a bundle. Returns null for anything that could
      * leave the uploads folder (parent segments, absolute or drive paths, NUL).
      */

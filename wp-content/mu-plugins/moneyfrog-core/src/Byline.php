@@ -97,7 +97,8 @@ final class Byline
 
     public static function ensureByline(int $postId, \WP_Post $post): void
     {
-        if (!self::needsDefault($post->post_type, $post->post_status, self::forPost($postId) !== null)) {
+        // Not a published post (attachments, revisions, drafts): stop before the term lookup.
+        if (!self::needsDefault($post->post_type, $post->post_status, false) || self::forPost($postId) !== null) {
             return;
         }
         $default = get_term_by('slug', self::DEFAULT_SLUG, self::TAXONOMY);

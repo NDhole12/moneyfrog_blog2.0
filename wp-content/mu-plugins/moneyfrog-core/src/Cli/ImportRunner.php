@@ -135,15 +135,21 @@ final class ImportRunner
         $role = (string) ($b['role'] ?? '');
         $term = get_term_by('slug', $slug, Byline::TAXONOMY);
         if ($term instanceof \WP_Term) {
-            $same = $term->name === $name
-                && (string) get_term_meta($term->term_id, 'mf_bio', true) === $bio
-                && (string) get_term_meta($term->term_id, 'mf_role', true) === $role;
-            if ($same || $this->dryRun) {
-                $this->bump('bylines', $same ? 'skipped' : 'updated');
+            // The bundle only seeds an existing author: name, bio and role edited under Posts → Authors are kept.
+            $seed = Importer::bylineMetaToSeed(
+                [
+                    'mf_bio' => (string) get_term_meta($term->term_id, 'mf_bio', true),
+                    'mf_role' => (string) get_term_meta($term->term_id, 'mf_role', true),
+                ],
+                ['mf_bio' => $bio, 'mf_role' => $role]
+            );
+            if ($seed === [] || $this->dryRun) {
+                $this->bump('bylines', $seed === [] ? 'skipped' : 'updated');
                 return;
             }
-            wp_update_term($term->term_id, Byline::TAXONOMY, ['name' => $name]);
-            $this->saveBylineMeta((int) $term->term_id, $bio, $role);
+            foreach ($seed as $key => $value) {
+                update_term_meta($term->term_id, $key, $value);
+            }
             $this->bump('bylines', 'updated');
             return;
         }

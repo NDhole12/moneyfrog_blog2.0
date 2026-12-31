@@ -17,6 +17,23 @@ final class ImporterTest extends TestCase
         ];
     }
 
+    public function test_existing_author_meta_is_only_seeded_never_overwritten(): void
+    {
+        // Empty on the site: the bundle fills it in.
+        $this->assertSame(
+            ['mf_bio' => 'Old bio.', 'mf_role' => 'Founder & CEO'],
+            Importer::bylineMetaToSeed(['mf_bio' => '', 'mf_role' => ''], ['mf_bio' => 'Old bio.', 'mf_role' => 'Founder & CEO'])
+        );
+        // Edited in Posts → Authors: kept, even when the bundle differs or is empty.
+        $this->assertSame([], Importer::bylineMetaToSeed(['mf_bio' => 'Edited.', 'mf_role' => 'CEO'], ['mf_bio' => 'Old bio.', 'mf_role' => '']));
+        $this->assertSame(
+            ['mf_role' => 'CEO'],
+            Importer::bylineMetaToSeed(['mf_bio' => 'Edited.', 'mf_role' => ''], ['mf_bio' => 'Old bio.', 'mf_role' => 'CEO'])
+        );
+        // Nothing to seed from an empty bundle value.
+        $this->assertSame([], Importer::bylineMetaToSeed(['mf_bio' => '', 'mf_role' => ''], ['mf_bio' => '', 'mf_role' => '']));
+    }
+
     public function test_rewrite_image_urls_handles_src_and_srcset(): void
     {
         $html = '<p><img src="http://blog.moneyfrog.in/wp-content/uploads/2019/01/x-1024x434.jpg" alt="a" class="wp-image-7 aligncenter"'
