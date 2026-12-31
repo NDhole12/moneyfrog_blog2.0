@@ -15,6 +15,10 @@ final class PageCache
     /** Seconds a stored page may live when nothing changes. */
     public const TTL = 43200;
 
+    /** Second clearing after a change; see purge(). Runs from the server timer (infra/provision.md, step 13). */
+    private const PURGE_AGAIN_HOOK = 'mf_page_cache_purge_again';
+    private const PURGE_AGAIN_AFTER = 30;
+
     /** Added by mailers and ad networks; read by scripts in the browser, never by the server. */
     private const TRACKING = [
         'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id',
@@ -97,6 +101,7 @@ final class PageCache
         foreach (self::PURGE_ON as $hook) {
             add_action($hook, [self::class, 'purge'], 10, 0);
         }
+        add_action(self::PURGE_AGAIN_HOOK, [self::class, 'expireAll'], 10, 0);
     }
 
     /** Any address can be made up for these, so storing them would only fill the disk. */
@@ -107,8 +112,24 @@ final class PageCache
         }
     }
 
-    /** Drop every stored page. Cheap: Surge only notes the time, at the end of this request. */
+    /**
+     * Drop every stored page now, and once more shortly after. Surge compares whole seconds, so a page
+     * built from the old content and stored in the same second as the change would otherwise stay until
+     * TTL runs out.
+     */
     public static function purge(): void
+    {
+        static $scheduled = false;
+        self::expireAll();
+        if (!$scheduled && function_exists('Surge\expire')) {
+            $scheduled = true;
+            wp_clear_scheduled_hook(self::PURGE_AGAIN_HOOK);
+            wp_schedule_single_event(time() + self::PURGE_AGAIN_AFTER, self::PURGE_AGAIN_HOOK);
+        }
+    }
+
+    /** Cheap: Surge only notes the time, at the end of this request. */
+    public static function expireAll(): void
     {
         if (function_exists('Surge\expire')) {
             \Surge\expire('/');
